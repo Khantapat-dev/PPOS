@@ -1,0 +1,311 @@
+import { useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSettings } from "../../hooks/useSettings";
+
+import { useProducts } from "../../hooks/useProducts";
+
+import { getCategory } from "../../controllers/categoryController";
+
+import {
+  createProduct,
+  updateProduct,
+  adjustStock,
+} from "../../controllers/productController";
+
+import { getStockStatus } from "../../utils/stockUtils";
+
+import StockSummary from "./components/stockSummary";
+import StockFilter from "./components/stockFilter";
+import ProductTable from "./components/productTable";
+import ProductModal from "./components/productModal";
+import AdjustStockModal from "./components/adjustStockModal";
+import CategoryPanel from "./components/categoryPanel";
+
+const tabs = [
+  { key: "products", label: "สินค้าทั้งหมด" },
+  { key: "categories", label: "หมวดหมู่" },
+];
+
+const EMPTY_ARRAY = [];
+
+const StockPage = () => {
+  const settingsQuery = useSettings();
+
+  const lowStockThreshold =
+    settingsQuery.data?.inventory?.lowStockThreshold ?? 5;
+  const queryClient = useQueryClient();
+
+  const [activeTab, setActiveTab] = useState("products");
+
+  const [filters, setFilters] = useState({
+    search: "",
+    categoryId: "all",
+    status: "all",
+  });
+
+  const [productModal, setProductModal] = useState(null);
+
+  const [adjustTarget, setAdjustTarget] = useState(null);
+
+  // Queries
+  const productQuery = useProducts({
+    includeInactive: true,
+  });
+
+  const categoryQuery = useQuery({
+    queryKey: ["categories"],
+    queryFn: getCategory,
+  });
+
+  const products = productQuery.data ?? EMPTY_ARRAY;
+  const categories = categoryQuery.data ?? EMPTY_ARRAY;
+
+  // Refresh data
+  const invalidateStock = () => {
+    return queryClient.invalidateQueries({
+      queryKey: ["products"],
+    });
+  };
+
+  // Create / Update Product
+  const productMutation = useMutation({
+    mutationFn: ({ id, body }) =>
+      id == null ? createProduct(body) : updateProduct(id, body),
+
+    onSuccess: () => {
+      setProductModal(null);
+      invalidateStock();
+    },
+  });
+
+  // Adjust Stock
+  const stockMutation = useMutation({
+    mutationFn: adjustStock,
+
+    onSuccess: () => {
+      setAdjustTarget(null);
+      invalidateStock();
+    },
+  });
+
+  // Enable / Disable Product
+  const statusMutation = useMutation({
+    mutationFn: (product) =>
+      updateProduct(product.id, {
+        isActive: !product.isActive,
+      }),
+
+    onSuccess: invalidateStock,
+  });
+
+  // Filter Products
+  const filteredProducts = useMemo(() => {
+    const keyword = filters.search.trim().toLowerCase();
+
+    return products.filter((product) => {
+      const matchesSearch = [
+        product.name,
+        product.description,
+        product.sku,
+      ].some((value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(keyword),
+      );
+
+      const matchesCategory =
+        filters.categoryId === "all" ||
+        String(product.categoryId) === filters.categoryId;
+
+      const status = product.isActive
+        ? getStockStatus(product.stock, lowStockThreshold)
+        : "INACTIVE";
+
+      const matchesStatus =
+        filters.status === "all" || status === filters.status;
+
+      return matchesSearch && matchesCategory && matchesStatus;
+    });
+  }, [products, filters, lowStockThreshold]);
+
+  // Handlers
+  const handleCreate = () => {
+    productMutation.reset();
+
+    setProductModal({
+      product: null,
+    });
+  };
+
+  const handleEdit = (product) => {
+    productMutation.reset();
+
+    setProductModal({
+      product,
+    });
+  };
+
+  const handleAdjust = (product) => {
+    stockMutation.reset();
+
+    setAdjustTarget(product);
+  };
+
+  const handleToggleActive = (product) => {
+    if (statusMutation.isPending) return;
+
+    const confirmed = window.confirm(
+      product.isActive
+        ? `ต้องการปิดการขาย ${product.name} หรือไม่?`
+        : `ต้องการเปิดการขาย ${product.name} หรือไม่?`,
+    );
+
+    if (confirmed) {
+      statusMutation.mutate(product);
+    }
+  };
+
+  const isLoading = productQuery.isLoading || categoryQuery.isLoading || settingsQuery.isLoading;
+
+  const isError = productQuery.isError || categoryQuery.isError || settingsQuery.isError;
+
+  return (
+    <div className="h-full overflow-y-auto p-5">
+      <div className="mx-auto max-w-[1600px] space-y-5">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold">จัดการสินค้า</h1>
+
+            <p className="mt-1 text-sm text-text-secondary">
+              จัดการสินค้าและจำนวนคงเหลือ
+            </p>
+          </div>
+
+          {activeTab === "products" && (
+            <button
+              onClick={handleCreate}
+              disabled={isLoading || isError}
+              className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
+            >
+              <Plus size={20} />
+              เพิ่มสินค้า
+            </button>
+          )}
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-6 border-b border-border">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`border-b-2 px-1 pb-3 text-sm font-medium ${
+                activeTab === tab.key
+                  ? "border-primary text-primary"
+                  : "border-transparent text-text-secondary"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {statusMutation.isError && (
+          <p className="rounded-lg bg-red-50 p-3 text-sm text-danger">
+            {statusMutation.error.message}
+          </p>
+        )}
+
+        {/* Content */}
+        {isLoading ? (
+          <div className="py-20 text-center text-text-secondary">
+            กำลังโหลดข้อมูล...
+          </div>
+        ) : isError ? (
+          <div className="space-y-3 py-20 text-center">
+            <p className="text-danger">ไม่สามารถโหลดข้อมูลได้</p>
+
+            <button
+              onClick={() => {
+                productQuery.refetch();
+                categoryQuery.refetch();
+                settingsQuery.refetch();
+              }}
+              className="rounded-lg bg-primary px-5 py-2 text-white"
+            >
+              ลองใหม่
+            </button>
+          </div>
+        ) : (
+          <>
+            {activeTab === "products" && (
+              <>
+                <StockSummary
+                  products={products}
+                  lowStockThreshold={lowStockThreshold}
+                />
+
+                <StockFilter
+                  filters={filters}
+                  categories={categories}
+                  onChange={setFilters}
+                />
+
+                <p className="text-sm text-text-secondary">
+                  ทั้งหมด {filteredProducts.length} สินค้า
+                </p>
+
+                <ProductTable
+                  products={filteredProducts}
+                  categories={categories}
+                  onEdit={handleEdit}
+                  onAdjust={handleAdjust}
+                  onToggleActive={handleToggleActive}
+                  isPending={statusMutation.isPending}
+                  lowStockThreshold={lowStockThreshold}
+                />
+              </>
+            )}
+
+            {activeTab === "categories" && (
+              <CategoryPanel categories={categories} products={products} />
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Product Modal */}
+      {productModal && (
+        <ProductModal
+          product={productModal.product}
+          categories={categories}
+          isPending={productMutation.isPending}
+          error={productMutation.error}
+          onClose={() => setProductModal(null)}
+          onSubmit={(body) =>
+            productMutation.mutate({
+              id: productModal.product?.id,
+              body,
+            })
+          }
+        />
+      )}
+
+      {/* Stock Modal */}
+      {adjustTarget && (
+        <AdjustStockModal
+          product={adjustTarget}
+          isPending={stockMutation.isPending}
+          error={stockMutation.error}
+          onClose={() => setAdjustTarget(null)}
+          onSubmit={(body) => stockMutation.mutate(body)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default StockPage;

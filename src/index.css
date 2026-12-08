@@ -1,0 +1,37 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", sans-serif;
+
+  --color-primary: #ff6b6b;
+  --color-primary-light: #ffe8e8;
+  --color-primary-hover: #ef5555;
+
+  --color-background: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-border: #e5e7eb;
+
+  --color-text-primary: #171717;
+  --color-text-secondary: #8c8c8c;
+
+  --color-success: #2ecc71;
+  --color-warning: #f97316;
+  --color-danger: #ef4444;
+  --color-disabled: #bdbdbd;
+}
+
+@layer base {
+  body {
+    @apply m-0 bg-background font-sans text-text-primary antialiased;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+}

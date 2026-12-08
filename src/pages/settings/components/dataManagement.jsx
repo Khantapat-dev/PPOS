@@ -1,0 +1,49 @@
+import { Database, Download } from "lucide-react";
+
+import SettingSection from "./settingSection";
+
+import {
+  backupDatabase,
+} from "../../../utils/backupUtils";
+
+const DataManagement = () => {
+  const handleBackup = () => {
+    try {
+      backupDatabase();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  return (
+    <SettingSection
+      title="จัดการข้อมูล"
+      description="สำรองข้อมูลภายในระบบ"
+      icon={Database}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium">
+            Backup Database
+          </p>
+
+          <p className="mt-1 text-sm text-text-secondary">
+            ส่งออกข้อมูลทั้งหมดเป็นไฟล์ JSON
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleBackup}
+          className="flex h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm hover:border-primary hover:text-primary"
+        >
+          <Download size={18} />
+
+          สำรองข้อมูล
+        </button>
+      </div>
+    </SettingSection>
+  );
+};
+
+export default DataManagement;

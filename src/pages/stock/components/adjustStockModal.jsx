@@ -1,0 +1,229 @@
+import { useState } from "react";
+
+import Modal from "../../../components/ui/modal";
+
+const AdjustStockModal = ({
+  product,
+  onClose,
+  onSubmit,
+  isPending,
+  error,
+}) => {
+  const [type, setType] = useState("IN");
+  const [quantity, setQuantity] = useState("");
+  const [reason, setReason] = useState("");
+
+  const beforeStock = product.stock;
+
+  const amount = Number(quantity);
+
+  const afterStock =
+    type === "IN"
+      ? beforeStock + amount
+      : type === "OUT"
+        ? beforeStock - amount
+        : amount;
+
+  const canSubmit =
+    quantity !== "" &&
+    Number.isInteger(amount) &&
+    amount >= 0 &&
+    afterStock >= 0 &&
+    afterStock !== beforeStock &&
+    reason.trim() !== "";
+
+  const inputClass =
+    "h-11 w-full rounded-lg border border-border px-3 outline-none focus:border-primary";
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!canSubmit || isPending) return;
+
+    onSubmit({
+      productId: product.id,
+      type,
+      quantity: amount,
+      reason,
+    });
+  };
+
+  return (
+    <Modal
+      open
+      title="ปรับจำนวนสินค้า"
+      onClose={onClose}
+      closable={!isPending}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5"
+      >
+        <div className="flex items-center justify-between rounded-lg bg-background p-4">
+          <div>
+            <p className="font-medium">
+              {product.name}
+            </p>
+
+            <p className="text-sm text-text-secondary">
+              จำนวนคงเหลือปัจจุบัน
+            </p>
+          </div>
+
+          <p className="text-2xl font-semibold text-primary">
+            {beforeStock}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          {[
+            { value: "IN", label: "รับสินค้าเข้า" },
+            { value: "OUT", label: "นำสินค้าออก" },
+            {
+              value: "ADJUSTMENT",
+              label: "ปรับยอดคงเหลือ",
+            },
+          ].map((item) => (
+            <label
+              key={item.value}
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${
+                type === item.value
+                  ? "border-primary bg-primary-light"
+                  : "border-border"
+              }`}
+            >
+              <input
+                type="radio"
+                name="stock-type"
+                value={item.value}
+                checked={type === item.value}
+                onChange={() => {
+                  setType(item.value);
+                  setQuantity("");
+                }}
+                className="accent-primary"
+              />
+
+              {item.label}
+            </label>
+          ))}
+        </div>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-medium">
+            {type === "ADJUSTMENT"
+              ? "ยอดคงเหลือที่ตรวจนับได้"
+              : "จำนวนสินค้า"}
+          </span>
+
+          <input
+            required
+            type="number"
+            min="0"
+            step="1"
+            value={quantity}
+            onChange={(e) =>
+              setQuantity(e.target.value)
+            }
+            className={inputClass}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-medium">
+            เหตุผล *
+          </span>
+
+          <textarea
+            required
+            rows={3}
+            value={reason}
+            onChange={(e) =>
+              setReason(e.target.value)
+            }
+            placeholder="เช่น รับสินค้าจาก Supplier"
+            className="w-full resize-none rounded-lg border border-border p-3 outline-none focus:border-primary"
+          />
+        </label>
+
+        <div className="grid grid-cols-3 rounded-lg border border-border p-4 text-center">
+          <div>
+            <p className="text-xs text-text-secondary">
+              ก่อนปรับ
+            </p>
+
+            <p className="mt-1 text-xl font-semibold">
+              {beforeStock}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-text-secondary">
+              เปลี่ยนแปลง
+            </p>
+
+            <p className="mt-1 text-xl font-semibold">
+              {afterStock > beforeStock ? "+" : ""}
+              {quantity === ""
+                ? 0
+                : afterStock - beforeStock}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-text-secondary">
+              หลังปรับ
+            </p>
+
+            <p
+              className={`mt-1 text-xl font-semibold ${
+                afterStock < 0
+                  ? "text-danger"
+                  : "text-primary"
+              }`}
+            >
+              {quantity === ""
+                ? beforeStock
+                : afterStock}
+            </p>
+          </div>
+        </div>
+
+        {afterStock < 0 && (
+          <p className="text-sm text-danger">
+            จำนวนสินค้าในคลังไม่เพียงพอ
+          </p>
+        )}
+
+        {error && (
+          <p className="text-sm text-danger">
+            {error.message}
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={onClose}
+            className="h-11 rounded-lg border border-border"
+          >
+            ยกเลิก
+          </button>
+
+          <button
+            type="submit"
+            disabled={!canSubmit || isPending}
+            className="h-11 rounded-lg bg-primary font-medium text-white disabled:opacity-50"
+          >
+            {isPending
+              ? "กำลังบันทึก..."
+              : "ยืนยัน"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
+export default AdjustStockModal;

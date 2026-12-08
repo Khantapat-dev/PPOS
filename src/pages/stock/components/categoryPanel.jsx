@@ -1,0 +1,122 @@
+import { useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import {
+  createCategory,
+  updateCategory,
+} from "../../../controllers/categoryController";
+
+const CategoryPanel = ({ categories, products }) => {
+  const queryClient = useQueryClient();
+
+  const [name, setName] = useState("");
+  const [editingId, setEditingId] = useState(null);
+
+  const mutation = useMutation({
+    mutationFn: ({ id, name }) =>
+      id == null ? createCategory({ name }) : updateCategory(id, { name }),
+
+    onSuccess: () => {
+      setName("");
+      setEditingId(null);
+
+      queryClient.invalidateQueries({
+        queryKey: ["categories"],
+      });
+    },
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!name.trim() || mutation.isPending) return;
+
+    mutation.mutate({
+      id: editingId,
+      name,
+    });
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-white p-5">
+      <h2 className="text-lg font-semibold">จัดการหมวดหมู่</h2>
+
+      <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap gap-3">
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="ชื่อหมวดหมู่"
+          aria-label="ชื่อหมวดหมู่"
+          className="h-11 min-w-48 flex-1 rounded-lg border border-border px-3 outline-none focus:border-primary"
+        />
+
+        <button
+          disabled={mutation.isPending}
+          className="flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm text-white"
+        >
+          <Plus size={18} />
+
+          {editingId == null ? "เพิ่มหมวดหมู่" : "บันทึก"}
+        </button>
+
+        {editingId != null && (
+          <button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={() => {
+              setEditingId(null);
+              setName("");
+              mutation.reset();
+            }}
+            className="rounded-lg border border-border px-4"
+          >
+            ยกเลิก
+          </button>
+        )}
+      </form>
+
+      {mutation.isError && (
+        <p className="mt-3 text-sm text-danger">{mutation.error.message}</p>
+      )}
+
+      <div className="mt-5 divide-y divide-border">
+        {categories.map((category) => {
+          const count = products.filter(
+            (product) => product.categoryId === category.id,
+          ).length;
+
+          return (
+            <div
+              key={category.id}
+              className="flex items-center justify-between py-4"
+            >
+              <div>
+                <p className="font-medium">{category.name}</p>
+
+                <p className="text-sm text-text-secondary">{count} สินค้า</p>
+              </div>
+
+              <button
+                disabled={mutation.isPending}
+                onClick={() => {
+                  mutation.reset();
+                  setEditingId(category.id);
+                  setName(category.name);
+                }}
+                aria-label="แก้ไขหมวดหมู่"
+                className="flex size-9 items-center justify-center rounded-lg border border-border hover:text-primary"
+              >
+                <Pencil size={17} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export default CategoryPanel;
