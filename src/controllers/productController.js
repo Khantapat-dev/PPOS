@@ -1,7 +1,11 @@
 // import httpClient from "../components/axiosClient";
 import { getDatabase, saveDatabase } from "../mocks/mockDatabase";
 import { getPaidOrders, sumMoney } from "../utils/reportUtils";
-import { validateProduct } from "../utils/productUtils";
+import {
+  validateProduct,
+  generateSKU,
+  validateProductCodes,
+} from "../utils/productUtils";
 import { createStockMovement, STOCK_MOVEMENT_TYPE } from "../utils/stockUtils";
 
 const getProduct = async (filter = {}) => {
@@ -20,8 +24,9 @@ const getProduct = async (filter = {}) => {
     // Mock API
     const database = getDatabase();
 
-    return database.products.filter((product) => 
-    filter.includeInactive ? true : product.isActive !== false);
+    return database.products.filter((product) =>
+      filter.includeInactive ? true : product.isActive !== false,
+    );
   } catch (error) {
     console.error("getProduct error:", error);
     throw error;
@@ -47,6 +52,14 @@ const createProduct = async (body) => {
     // Mock API
     const database = getDatabase();
 
+    const productCodes = validateProductCodes(
+      {
+        sku: body.sku?.trim() || generateSKU(database.products),
+        barcode: body.barcode,
+      },
+      database.products,
+    );
+
     const productData = validateProduct(body, database.categories);
 
     const stock = Number(body.stock ?? 0);
@@ -59,6 +72,8 @@ const createProduct = async (body) => {
       id: crypto.randomUUID(),
 
       ...productData,
+
+      ...productCodes,
 
       stock,
 
@@ -95,19 +110,18 @@ const updateProduct = async (id, body) => {
     /*
     const response = await httpClient.put(
       `/products/${id}`,
-      body
+      body,
     );
 
     if (response.status === 200) {
       return response.data;
     }
 
-    throw new Error("Cannot update product");
+    return null;
     */
 
     // Mock API
     const database = getDatabase();
-
     const index = database.products.findIndex((product) => product.id === id);
 
     if (index === -1) {
@@ -124,10 +138,24 @@ const updateProduct = async (id, body) => {
       database.categories,
     );
 
+    // 4. Validate SKU & Barcode
+    const productCodes = validateProductCodes(
+      {
+        sku:
+          String(body.sku ?? currentProduct.sku ?? "").trim() ||
+          generateSKU(database.products),
+
+        barcode: body.barcode ?? currentProduct.barcode ?? "",
+      },
+      database.products,
+      currentProduct.id,
+    );
+
+    // 5. Update Product
     const updatedProduct = {
       ...currentProduct,
       ...productData,
-
+      ...productCodes,
       updatedAt: new Date().toISOString(),
     };
 
@@ -138,6 +166,7 @@ const updateProduct = async (id, body) => {
     return updatedProduct;
   } catch (error) {
     console.error("updateProduct error:", error);
+
     throw error;
   }
 };
@@ -356,6 +385,44 @@ const getBestSellingProduct = async (filters = {}) => {
   }
 };
 
+const getProductByBarcode = async (barcode) => {
+  try {
+    // Real API
+    /*
+    const response = await httpClient.get(
+      "/products/barcode",
+      {
+        params: { barcode },
+      },
+    );
+
+    if (response.status === 200) {
+      return response.data;
+    }
+
+    return null;
+    */
+
+    // Mock API
+    const database = getDatabase();
+
+    const code = String(barcode ?? "").trim();
+
+    if (!code) return null;
+
+    return (
+      database.products.find(
+        (product) =>
+          product.isActive && String(product.barcode ?? "").trim() === code,
+      ) ?? null
+    );
+  } catch (error) {
+    console.error("getProductByBarcode error:", error);
+
+    throw error;
+  }
+};
+
 export {
   getProduct,
   createProduct,
@@ -364,4 +431,5 @@ export {
   adjustStock,
   getStockMovement,
   getBestSellingProduct,
+  getProductByBarcode,
 };

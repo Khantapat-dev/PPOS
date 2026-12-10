@@ -2,6 +2,7 @@ import { ReceiptText, X } from "lucide-react";
 
 import OrderStatus from "./orderStatus";
 import OrderActions from "./orderActions";
+import OrderInformation from "./orderInformation";
 
 import {
   formatCurrency,
@@ -194,7 +195,9 @@ const OrderDetail = ({
             )}
           </div>
         )}
+
       </div>
+      <OrderInformation order={order} />
 
       {/* Summary */}
       <div className="shrink-0 space-y-3 border-t border-border p-5">

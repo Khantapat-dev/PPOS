@@ -1,27 +1,13 @@
-import { ReceiptText } from "lucide-react";
+import { ReceiptText, StickyNote } from "lucide-react";
 
 import OrderStatus from "./orderStatus";
 
-import {
-  formatCurrency,
-} from "../../../utils/formatCurrency";
+import { formatCurrency } from "../../../utils/formatCurrency";
 
-import {
-  formatDateTime,
-} from "../../../utils/formatDate";
+import { formatDateTime } from "../../../utils/formatDate";
 
-const OrderTable = ({
-  orders = [],
-  selectedOrderId,
-  onSelect,
-}) => {
-  const columns = [
-    "เลขที่รายการ",
-    "วันที่",
-    "จำนวน",
-    "ยอดรวม",
-    "สถานะ",
-  ];
+const OrderTable = ({ orders = [], selectedOrderId, onSelect }) => {
+  const columns = ["เลขที่รายการ", "วันที่", "จำนวน", "ยอดรวม", "สถานะ"];
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-white">
@@ -56,13 +42,11 @@ const OrderTable = ({
             </tr>
           ) : (
             orders.map((order) => {
-              const isSelected =
-                selectedOrderId === order.id;
+              const isSelected = selectedOrderId === order.id;
 
               const quantity = order.items.reduce(
-                (sum, item) =>
-                  sum + item.quantity,
-                0
+                (sum, item) => sum + item.quantity,
+                0,
               );
 
               return (
@@ -70,40 +54,47 @@ const OrderTable = ({
                   key={order.id}
                   onClick={() => onSelect(order.id)}
                   className={`cursor-pointer border-b border-border transition-colors last:border-b-0 ${
-                    isSelected
-                      ? "bg-primary-light"
-                      : "hover:bg-gray-50"
+                    isSelected ? "bg-primary-light" : "hover:bg-gray-50"
                   }`}
                 >
                   <td className="px-4 py-4">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelect(order.id);
-                      }}
-                      className="font-medium text-primary"
-                    >
-                      {order.orderNo}
-                    </button>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{order.orderNo}</span>
+
+                        {order.note?.trim() && (
+                          <span
+                            title="รายการนี้มีหมายเหตุ"
+                            className="shrink-0"
+                          >
+                            <StickyNote size={14} className="text-amber-500" />
+                          </span>
+                        )}
+                      </div>
+
+                      {order.customer?.name && (
+                        <p
+                          title={order.customer.name}
+                          className="max-w-48 truncate text-xs text-text-secondary"
+                        >
+                          {order.customer.name}
+                        </p>
+                      )}
+                    </div>
                   </td>
 
                   <td className="px-4 py-4 text-text-secondary">
                     {formatDateTime(order.createdAt)}
                   </td>
 
-                  <td className="px-4 py-4">
-                    {quantity}
-                  </td>
+                  <td className="px-4 py-4">{quantity}</td>
 
                   <td className="px-4 py-4 font-medium">
                     {formatCurrency(order.total)} ฿
                   </td>
 
                   <td className="px-4 py-4">
-                    <OrderStatus
-                      status={order.status}
-                    />
+                    <OrderStatus status={order.status} />
                   </td>
                 </tr>
               );

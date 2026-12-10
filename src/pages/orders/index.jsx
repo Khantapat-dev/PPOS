@@ -17,6 +17,7 @@ import OrderFilter from "./components/orderFilter";
 import OrderTable from "./components/orderTable";
 import OrderDetail from "./components/orderDetail";
 
+const EMPTY_ARRAY = [];
 const OrdersPage = () => {
   const { data: settings } = useSettings();
   const queryClient = useQueryClient();
@@ -36,7 +37,9 @@ const OrdersPage = () => {
   const [cancelTarget, setCancelTarget] = useState(null);
 
   // Fetch Orders
-  const { data: orders = [], isLoading, isError, refetch } = useOrders();
+  const { data, isLoading, isError, refetch } = useOrders();
+
+  const orders = data ?? EMPTY_ARRAY;
 
   // Cancel Order Mutation
   const cancelMutation = useMutation({
@@ -63,7 +66,13 @@ const OrdersPage = () => {
       .filter((order) => {
         const orderDate = getDateKey(order.createdAt);
 
-        const matchesSearch = [order.orderNo, order.cashier].some((value) =>
+        const matchesSearch = [
+          order.orderNo,
+          order.cashier,
+          order.customer?.name,
+          order.customer?.phone,
+          order.note,
+        ].some((value) =>
           String(value ?? "")
             .toLowerCase()
             .includes(keyword),

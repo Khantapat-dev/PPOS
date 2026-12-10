@@ -20,6 +20,7 @@ const generateOrderNo = (orders) => {
 };
 
 const buildOrder = (body, database) => {
+  const orderInformation = validateOrderInformation(body);
   if (!Array.isArray(body.items) || !body.items.length) {
     throw new Error("ไม่มีรายการสินค้า");
   }
@@ -79,6 +80,7 @@ const buildOrder = (body, database) => {
     paidAt: null,
     cashier: database.settings?.cashier?.name ?? "John Doe",
     status: ORDER_STATUS.PENDING,
+    ...orderInformation,
     items,
     subtotal,
     discount: roundedDiscount,
@@ -88,4 +90,47 @@ const buildOrder = (body, database) => {
   };
 };
 
-export { ORDER_STATUS, PAYMENT_METHOD, generateOrderNo, buildOrder };
+const validateOrderInformation = (body = {}) => {
+  const customer = {
+    name: String(body.customer?.name ?? "").trim(),
+    phone: String(body.customer?.phone ?? "").trim(),
+  };
+
+  const note = String(body.note ?? "").trim();
+
+  const dueDate = String(body.dueDate ?? "").trim();
+
+  if (customer.name.length > 150) {
+    throw new Error("ชื่อลูกค้าต้องไม่เกิน 150 ตัวอักษร");
+  }
+
+  if (customer.phone.length > 30) {
+    throw new Error("เบอร์โทรศัพท์ต้องไม่เกิน 30 ตัวอักษร");
+  }
+
+  if (note.length > 1000) {
+    throw new Error("หมายเหตุต้องไม่เกิน 1,000 ตัวอักษร");
+  }
+
+  if (dueDate) {
+    const isValidFormat = /^\d{4}-\d{2}-\d{2}$/.test(dueDate);
+
+    const date = new Date(`${dueDate}T00:00:00Z`);
+
+    if (
+      !isValidFormat ||
+      Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== dueDate
+    ) {
+      throw new Error("วันที่ครบกำหนดชำระเงินไม่ถูกต้อง");
+    }
+  }
+
+  return {
+    customer,
+    note,
+    dueDate: dueDate || null,
+  };
+};
+
+export { ORDER_STATUS, PAYMENT_METHOD, generateOrderNo, buildOrder, validateOrderInformation };

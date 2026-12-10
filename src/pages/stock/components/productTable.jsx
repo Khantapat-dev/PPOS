@@ -1,15 +1,8 @@
-import {
-  Package,
-  PackagePlus,
-  Pencil,
-  Power,
-} from "lucide-react";
+import { Package, PackagePlus, Pencil, Power, ScanBarcode } from "lucide-react";
 
 import StockStatus from "./stockStatus";
 
-import {
-  formatCurrency,
-} from "../../../utils/formatCurrency";
+import { formatCurrency } from "../../../utils/formatCurrency";
 
 const ProductTable = ({
   products,
@@ -63,8 +56,7 @@ const ProductTable = ({
           ) : (
             products.map((product) => {
               const category = categories.find(
-                (item) =>
-                  item.id === product.categoryId
+                (item) => item.id === product.categoryId,
               );
 
               return (
@@ -82,17 +74,28 @@ const ProductTable = ({
                             className="size-full object-contain p-1"
                           />
                         ) : (
-                          <Package
-                            size={24}
-                            className="text-gray-300"
-                          />
+                          <Package size={24} className="text-gray-300" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="font-medium">{product.name}</p>
+
+                        <p className="text-xs text-text-secondary">
+                          SKU: {product.sku || "-"}
+                        </p>
+
+                        {product.barcode && (
+                          <div className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
+                            <ScanBarcode size={14} />
+
+                            <span className="font-mono">{product.barcode}</span>
+                          </div>
                         )}
                       </div>
 
                       <div>
-                        <p className="font-medium">
-                          {product.name}
-                        </p>
+                        <p className="font-medium">{product.name}</p>
 
                         <p className="max-w-48 truncate text-xs text-text-secondary">
                           {product.description}
@@ -101,20 +104,19 @@ const ProductTable = ({
                     </div>
                   </td>
 
-                  <td className="px-4 py-4">
-                    {category?.name ?? "-"}
-                  </td>
+                  <td className="px-4 py-4">{category?.name ?? "-"}</td>
 
                   <td className="px-4 py-4 font-medium">
                     {formatCurrency(product.price)} ฿
                   </td>
 
-                  <td className="px-4 py-4">
-                    {product.stock}
-                  </td>
+                  <td className="px-4 py-4">{product.stock}</td>
 
                   <td className="px-4 py-4">
-                    <StockStatus product={product} lowStockThreshold={lowStockThreshold} />
+                    <StockStatus
+                      product={product}
+                      lowStockThreshold={lowStockThreshold}
+                    />
                   </td>
 
                   <td className="px-4 py-4">
@@ -140,24 +142,14 @@ const ProductTable = ({
                       </button>
 
                       <button
-                        onClick={() =>
-                          onToggleActive(product)
-                        }
+                        onClick={() => onToggleActive(product)}
                         disabled={isPending}
-                        title={
-                          product.isActive
-                            ? "ปิดการขาย"
-                            : "เปิดการขาย"
-                        }
+                        title={product.isActive ? "ปิดการขาย" : "เปิดการขาย"}
                         aria-label={
-                          product.isActive
-                            ? "ปิดการขาย"
-                            : "เปิดการขาย"
+                          product.isActive ? "ปิดการขาย" : "เปิดการขาย"
                         }
                         className={`flex size-9 items-center justify-center rounded-lg border border-border ${
-                          product.isActive
-                            ? "text-green-600"
-                            : "text-gray-400"
+                          product.isActive ? "text-green-600" : "text-gray-400"
                         }`}
                       >
                         <Power size={17} />

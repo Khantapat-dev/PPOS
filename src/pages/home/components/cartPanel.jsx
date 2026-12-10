@@ -5,18 +5,12 @@ import CartList from "./cartList";
 import CartSummary from "./cartSummary";
 
 const CartPanel = ({ onSaveOrder, onPayment }) => {
-  const totalQuantity = useCartStore(
-    (state) => state.getTotalQuantity()
-  );
+  const totalQuantity = useCartStore((state) => state.getTotalQuantity());
 
-  const clearCart = useCartStore(
-    (state) => state.clearCart
-  );
+  const clearCart = useCartStore((state) => state.clearCart);
 
   const handleClearCart = () => {
-    const confirmed = window.confirm(
-      "ต้องการล้างรายการสินค้าทั้งหมดหรือไม่?"
-    );
+    const confirmed = window.confirm("ต้องการล้างรายการสินค้าทั้งหมดหรือไม่?");
 
     if (confirmed) {
       clearCart();
@@ -28,9 +22,7 @@ const CartPanel = ({ onSaveOrder, onPayment }) => {
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold">
-            รายการสินค้า
-          </h2>
+          <h2 className="text-lg font-semibold">รายการสินค้า</h2>
 
           <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary">
             {totalQuantity}
@@ -52,10 +44,7 @@ const CartPanel = ({ onSaveOrder, onPayment }) => {
       <CartList />
 
       {/* Summary */}
-      <CartSummary
-        onSaveOrder={onSaveOrder}
-        onPayment={onPayment}
-      />
+      <CartSummary onSaveOrder={onSaveOrder} onPayment={onPayment} />
     </aside>
   );
 };

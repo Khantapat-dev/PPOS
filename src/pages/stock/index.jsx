@@ -109,6 +109,7 @@ const StockPage = () => {
         product.name,
         product.description,
         product.sku,
+        product.barcode,
       ].some((value) =>
         String(value ?? "")
           .toLowerCase()
