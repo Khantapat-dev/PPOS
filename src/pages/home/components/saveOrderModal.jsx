@@ -7,7 +7,7 @@ import {
   Info,
 } from "lucide-react";
 
-import Modal from "../../../components/ui/Modal";
+import Modal from "../../../components/ui/modal";
 
 import useCartStore from "../../../stores/cartStore";
 
