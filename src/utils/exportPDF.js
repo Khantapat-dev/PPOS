@@ -2,8 +2,15 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 
 import { formatCurrency } from "./formatCurrency";
+import { getDatabase } from "../mocks/mockDatabase";
+import { PERMISSIONS } from "../config/permission";
+import { requireAllPermissions } from "./authorizationUtils";
 
 const exportPDF = ({ report, filters }) => {
+  requireAllPermissions(getDatabase(), [
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_EXPORT,
+  ]);
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -23,11 +30,7 @@ const exportPDF = ({ report, filters }) => {
 
   doc.setFontSize(10);
 
-  doc.text(
-    `Period: ${filters.startDate} - ${filters.endDate}`,
-    14,
-    38
-  );
+  doc.text(`Period: ${filters.startDate} - ${filters.endDate}`, 14, 38);
 
   // Summary Table
   autoTable(doc, {
@@ -36,26 +39,11 @@ const exportPDF = ({ report, filters }) => {
     head: [["Summary", "Value"]],
 
     body: [
-      [
-        "Total Revenue",
-        `${formatCurrency(report.summary.totalRevenue)} THB`,
-      ],
-      [
-        "Total Orders",
-        String(report.summary.totalOrders),
-      ],
-      [
-        "Cash Revenue",
-        `${formatCurrency(report.summary.cashRevenue)} THB`,
-      ],
-      [
-        "QR Revenue",
-        `${formatCurrency(report.summary.qrRevenue)} THB`,
-      ],
-      [
-        "Total Discount",
-        `${formatCurrency(report.summary.totalDiscount)} THB`,
-      ],
+      ["Total Revenue", `${formatCurrency(report.summary.totalRevenue)} THB`],
+      ["Total Orders", String(report.summary.totalOrders)],
+      ["Cash Revenue", `${formatCurrency(report.summary.cashRevenue)} THB`],
+      ["QR Revenue", `${formatCurrency(report.summary.qrRevenue)} THB`],
+      ["Total Discount", `${formatCurrency(report.summary.totalDiscount)} THB`],
       [
         "Average Order Value",
         `${formatCurrency(report.summary.averageOrderValue)} THB`,
@@ -75,9 +63,7 @@ const exportPDF = ({ report, filters }) => {
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 12,
 
-    head: [
-      ["Date", "Orders", "Revenue (THB)"],
-    ],
+    head: [["Date", "Orders", "Revenue (THB)"]],
 
     body: report.dailySales.map((item) => [
       item.date,
@@ -99,9 +85,7 @@ const exportPDF = ({ report, filters }) => {
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 12,
 
-    head: [
-      ["Order No.", "Method", "Discount", "Total"],
-    ],
+    head: [["Order No.", "Method", "Discount", "Total"]],
 
     body: report.orders.map((order) => [
       order.orderNo,
@@ -130,17 +114,10 @@ const exportPDF = ({ report, filters }) => {
 
     doc.setTextColor(150);
 
-    doc.text(
-      `Page ${page} / ${pageCount}`,
-      196,
-      287,
-      { align: "right" }
-    );
+    doc.text(`Page ${page} / ${pageCount}`, 196, 287, { align: "right" });
   }
 
-  doc.save(
-    `PPOS-Report-${filters.startDate}-${filters.endDate}.pdf`
-  );
+  doc.save(`PPOS-Report-${filters.startDate}-${filters.endDate}.pdf`);
 };
 
 export { exportPDF };

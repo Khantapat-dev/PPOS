@@ -22,9 +22,20 @@ import useMediaQuery from "../../hooks/useMediaQuery";
 
 import BottomSheet from "../../components/ui/bottomSheet";
 import FloatingButton from "../../components/ui/floatingButton";
+import usePermission from "../../hooks/usePermission";
+import { PERMISSIONS } from "../../config/permission";
 
 const EMPTY_ARRAY = [];
 const OrdersPage = () => {
+  const { hasPermission } = usePermission();
+
+  const canView = hasPermission(PERMISSIONS.ORDERS_VIEW);
+
+  const canCancel = canView && hasPermission(PERMISSIONS.ORDERS_CANCEL);
+
+  const canPayment = canView && hasPermission(PERMISSIONS.POS_PAYMENT);
+
+  const canPrint = canView && hasPermission(PERMISSIONS.ORDERS_PRINT);
   const { data: settings } = useSettings();
   const queryClient = useQueryClient();
 
@@ -125,6 +136,7 @@ const OrdersPage = () => {
 
   // Handlers
   const handlePayment = (order) => {
+    if (!canPayment) return;
     if (order.status !== "PENDING") return;
 
     setIsDetailOpen(false);
@@ -132,6 +144,9 @@ const OrdersPage = () => {
   };
 
   const handleCancel = (order) => {
+    if (!canCancel) return;
+    if (order.status !== "PENDING") return;
+
     cancelMutation.reset();
 
     setIsDetailOpen(false);
@@ -139,6 +154,7 @@ const OrdersPage = () => {
   };
 
   const handleConfirmCancel = () => {
+    if (!canCancel) return;
     if (!cancelTarget || cancelMutation.isPending) {
       return;
     }
@@ -147,6 +163,7 @@ const OrdersPage = () => {
   };
 
   const handlePrint = (order) => {
+    if (!canPrint) return;
     try {
       printReceipt(order, settings);
     } catch (error) {
@@ -270,14 +287,14 @@ const OrdersPage = () => {
 
       {/* Payment Modal */}
       <PaymentModal
-        open={Boolean(paymentOrder)}
+        open={canPayment && Boolean(paymentOrder)}
         order={paymentOrder}
         onClose={() => setPaymentOrder(null)}
       />
 
       {/* Cancel Confirmation */}
       <Modal
-        open={Boolean(cancelTarget)}
+        open={canCancel && Boolean(cancelTarget)}
         title="ยืนยันการยกเลิกรายการ"
         closable={!cancelMutation.isPending}
         onClose={() => setCancelTarget(null)}

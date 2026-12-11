@@ -8,6 +8,12 @@ import { getDateKey } from "../utils/formatDate";
 import { getPaidOrders, sumMoney, getDateRange } from "../utils/reportUtils";
 
 import { createStockMovement, STOCK_MOVEMENT_TYPE } from "../utils/stockUtils";
+import { PERMISSIONS } from "../config/permission";
+
+import {
+  requirePermission,
+  requireAllPermissions,
+} from "../utils/authorizationUtils";
 
 const createOrder = async (body) => {
   try {
@@ -28,7 +34,12 @@ const createOrder = async (body) => {
     // Mock API
     const database = getDatabase();
 
-    const order = buildOrder(body, database);
+    const { user } = requireAllPermissions(database, [
+      PERMISSIONS.POS_VIEW,
+      PERMISSIONS.POS_CREATE_ORDER,
+    ]);
+
+    const order = buildOrder(body, database, user);
 
     database.orders.unshift(order);
 
@@ -60,6 +71,16 @@ const createPayment = async (body) => {
     // Mock API
     const database = getDatabase();
 
+    const requiredPermissions = body.orderId
+      ? [PERMISSIONS.ORDERS_VIEW, PERMISSIONS.POS_PAYMENT]
+      : [
+          PERMISSIONS.POS_VIEW,
+          PERMISSIONS.POS_CREATE_ORDER,
+          PERMISSIONS.POS_PAYMENT,
+        ];
+
+    const { user } = requireAllPermissions(database, requiredPermissions);
+
     database.stockMovements ??= [];
 
     let order;
@@ -77,7 +98,7 @@ const createPayment = async (body) => {
       }
     } else {
       // New Order
-      order = buildOrder(body, database);
+      order = buildOrder(body, database, user);
     }
 
     const method = body.method;
@@ -163,6 +184,9 @@ const createPayment = async (body) => {
         receivedAmount,
         change,
         paidAt,
+
+        cashierId: user.id,
+        cashier: user.name,
       },
     };
 
@@ -199,6 +223,7 @@ const getOrder = async () => {
 
     // Mock API
     const database = getDatabase();
+    requirePermission(database, PERMISSIONS.ORDERS_VIEW);
 
     return database.orders;
   } catch (error) {
@@ -209,21 +234,13 @@ const getOrder = async () => {
 
 const cancelOrder = async (orderId) => {
   try {
-    // Real API
-    /*
-    const response = await httpClient.patch(
-      `/orders/${orderId}/cancel`
-    );
-
-    if (response.status === 200) {
-      return response.data;
-    }
-
-    throw new Error("Cannot cancel order");
-    */
-
     // Mock API
     const database = getDatabase();
+
+    const { user } = requireAllPermissions(database, [
+      PERMISSIONS.ORDERS_VIEW,
+      PERMISSIONS.ORDERS_CANCEL,
+    ]);
 
     const orderIndex = database.orders.findIndex(
       (order) => order.id === orderId,
@@ -241,8 +258,14 @@ const cancelOrder = async (orderId) => {
 
     const cancelledOrder = {
       ...order,
+
       status: ORDER_STATUS.CANCELLED,
+
       cancelledAt: new Date().toISOString(),
+
+      cancelledById: user.id,
+
+      cancelledBy: user.name,
     };
 
     database.orders[orderIndex] = cancelledOrder;
@@ -276,6 +299,8 @@ const getSalesReport = async (filters = {}) => {
 
     // Mock API
     const database = getDatabase();
+
+    requirePermission(database, PERMISSIONS.REPORTS_VIEW);
 
     const orders = getPaidOrders(database.orders, filters);
 

@@ -4,6 +4,7 @@ import ProductCard from "./productCard";
 const ProductGrid = ({
   products = [],
   onProductClick,
+  canAddToCart = true,
 }) => {
   if (products.length === 0) {
     return (
@@ -21,6 +22,7 @@ const ProductGrid = ({
           key={product.id}
           product={product}
           onClick={onProductClick}
+          canAddToCart={canAddToCart}
         />
       ))}
     </div>

@@ -7,6 +7,13 @@ import {
   validateProductCodes,
 } from "../utils/productUtils";
 import { createStockMovement, STOCK_MOVEMENT_TYPE } from "../utils/stockUtils";
+import { PERMISSIONS } from "../config/permission";
+
+import {
+  requireAnyPermission,
+  requirePermission,
+  requireAllPermissions,
+} from "../utils/authorizationUtils";
 
 const getProduct = async (filter = {}) => {
   try {
@@ -23,6 +30,15 @@ const getProduct = async (filter = {}) => {
 
     // Mock API
     const database = getDatabase();
+
+    if (filter.includeInactive) {
+      requirePermission(database, PERMISSIONS.STOCK_VIEW);
+    } else {
+      requireAnyPermission(database, [
+        PERMISSIONS.POS_VIEW,
+        PERMISSIONS.STOCK_VIEW,
+      ]);
+    }
 
     return database.products.filter((product) =>
       filter.includeInactive ? true : product.isActive !== false,
@@ -51,6 +67,10 @@ const createProduct = async (body) => {
 
     // Mock API
     const database = getDatabase();
+    requireAllPermissions(database, [
+      PERMISSIONS.STOCK_VIEW,
+      PERMISSIONS.STOCK_CREATE,
+    ]);
 
     const productCodes = validateProductCodes(
       {
@@ -122,6 +142,9 @@ const updateProduct = async (id, body) => {
 
     // Mock API
     const database = getDatabase();
+
+    requirePermission(database, PERMISSIONS.STOCK_VIEW);
+
     const index = database.products.findIndex((product) => product.id === id);
 
     if (index === -1) {
@@ -129,6 +152,48 @@ const updateProduct = async (id, body) => {
     }
 
     const currentProduct = database.products[index];
+
+    const editableFields = [
+      "name",
+      "description",
+      "categoryId",
+      "price",
+      "image",
+      "sku",
+      "barcode",
+    ];
+
+    const allowedFields = [...editableFields, "isActive"];
+
+    const fields = Object.keys(body);
+
+    const hasInvalidField = fields.some(
+      (field) => !allowedFields.includes(field),
+    );
+
+    if (hasInvalidField) {
+      throw new Error("มีข้อมูลสินค้าที่ไม่สามารถแก้ไขได้");
+    }
+
+    const isUpdatingDetails = editableFields.some((field) =>
+      Object.hasOwn(body, field),
+    );
+
+    const isChangingStatus =
+      Object.hasOwn(body, "isActive") &&
+      body.isActive !== currentProduct.isActive;
+
+    if (isUpdatingDetails) {
+      requirePermission(database, PERMISSIONS.STOCK_UPDATE);
+    }
+
+    if (isChangingStatus) {
+      requirePermission(database, PERMISSIONS.STOCK_TOGGLE);
+    }
+
+    if (!isUpdatingDetails && !isChangingStatus) {
+      return currentProduct;
+    }
 
     const productData = validateProduct(
       {
@@ -190,6 +255,13 @@ const deleteProduct = async (id) => {
     */
 
     // Mock API - Soft Delete
+    const database = getDatabase();
+
+    requireAllPermissions(database, [
+      PERMISSIONS.STOCK_VIEW,
+      PERMISSIONS.STOCK_TOGGLE,
+    ]);
+
     await updateProduct(id, {
       isActive: false,
     });
@@ -237,6 +309,11 @@ const adjustStock = async (body) => {
 
     const database = getDatabase();
 
+    const { user } = requireAllPermissions(database, [
+      PERMISSIONS.STOCK_VIEW,
+      PERMISSIONS.STOCK_ADJUST,
+    ]);
+
     const product = database.products.find((item) => item.id === productId);
 
     if (!product) {
@@ -279,6 +356,8 @@ const adjustStock = async (body) => {
       afterStock,
       reason: reason.trim(),
     });
+    movement.createdById = user.id;
+    movement.createdBy = user.name;
 
     product.stock = afterStock;
     product.updatedAt = new Date().toISOString();
@@ -318,6 +397,8 @@ const getStockMovement = async (filters = {}) => {
     // Mock API
     const database = getDatabase();
 
+    requirePermission(database, PERMISSIONS.STOCK_VIEW);
+
     return database.stockMovements
       .filter((movement) => {
         return (
@@ -352,6 +433,8 @@ const getBestSellingProduct = async (filters = {}) => {
 
     // Mock API
     const database = getDatabase();
+
+    requirePermission(database, PERMISSIONS.REPORTS_VIEW);
 
     const orders = getPaidOrders(database.orders, filters);
 
@@ -405,6 +488,11 @@ const getProductByBarcode = async (barcode) => {
 
     // Mock API
     const database = getDatabase();
+
+    requireAnyPermission(database, [
+      PERMISSIONS.POS_VIEW,
+      PERMISSIONS.STOCK_VIEW,
+    ]);
 
     const code = String(barcode ?? "").trim();
 

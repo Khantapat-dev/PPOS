@@ -3,11 +3,17 @@ import { formatCurrency } from "../../../utils/formatCurrency";
 import { Printer } from "lucide-react";
 import { useSettings } from "../../../hooks/useSettings";
 import { printReceipt } from "../../../utils/printReceipt";
+import usePermission from "../../../hooks/usePermission";
+import { PERMISSIONS } from "../../../config/permission";
 
 const PaymentSuccess = ({ order, onClose }) => {
+  const { hasPermission } = usePermission();
+
+  const canPrint = hasPermission(PERMISSIONS.ORDERS_PRINT);
   const { data: settings } = useSettings();
 
   const handlePrint = () => {
+    if (!canPrint) return;
     try {
       printReceipt(order, settings);
     } catch (error) {
@@ -55,14 +61,16 @@ const PaymentSuccess = ({ order, onClose }) => {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={handlePrint}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-primary font-medium text-primary hover:bg-primary-light"
-      >
-        <Printer size={20} />
-        พิมพ์ใบเสร็จ
-      </button>
+      {canPrint && (
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-primary font-medium text-primary transition-colors hover:bg-primary-light"
+        >
+          <Printer size={20} />
+          พิมพ์ใบเสร็จ
+        </button>
+      )}
       <button
         type="button"
         onClick={onClose}

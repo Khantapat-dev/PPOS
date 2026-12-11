@@ -1,8 +1,15 @@
 import { getDatabase } from "../mocks/mockDatabase";
 import { getDateKey } from "./formatDate";
+import { PERMISSIONS } from "../config/permission";
+import { requireAllPermissions } from "./authorizationUtils";
 
 const backupDatabase = () => {
   const database = getDatabase();
+
+  requireAllPermissions(database, [
+    PERMISSIONS.SETTINGS_VIEW,
+    PERMISSIONS.SETTINGS_BACKUP,
+  ]);
 
   const backup = {
     app: "PPOS",
@@ -11,12 +18,9 @@ const backupDatabase = () => {
     data: database,
   };
 
-  const blob = new Blob(
-    [JSON.stringify(backup, null, 2)],
-    {
-      type: "application/json",
-    },
-  );
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json",
+  });
 
   const url = URL.createObjectURL(blob);
 
@@ -24,8 +28,7 @@ const backupDatabase = () => {
 
   link.href = url;
 
-  link.download =
-    `PPOS-Backup-${getDateKey(new Date())}.json`;
+  link.download = `PPOS-Backup-${getDateKey(new Date())}.json`;
 
   document.body.appendChild(link);
 

@@ -1,13 +1,9 @@
 import QRCode from "react-qr-code";
 import { formatCurrency } from "../../../utils/formatCurrency";
+import { buildPaymentQR } from "../../../utils/customerDisplayUtils";
 
 const QRPayment = ({ total }) => {
-  const qrValue = JSON.stringify({
-    merchant: "PPOS",
-    amount: total,
-    currency: "THB",
-    mode: "DEMO",
-  });
+  const qrValue = buildPaymentQR(total);
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-3 sm:gap-4">

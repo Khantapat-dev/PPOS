@@ -1,14 +1,20 @@
 import { NavLink } from "react-router-dom";
 import { navigationMenus } from "../config/navigation";
+import usePermission from "../hooks/usePermission";
 
 const BottomNavigation = () => {
+  const { hasPermission } = usePermission();
+
+  const visibleMenus = navigationMenus.filter((menu) =>
+    hasPermission(menu.permission),
+  );
   return (
     <nav
       aria-label="เมนูหลักบนมือถือ"
       className="shrink-0 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <div className="flex h-16 items-center gap-1 px-2">
-        {navigationMenus.map((menu) => {
+        {visibleMenus.map((menu) => {
           const Icon = menu.icon;
 
           return (
@@ -26,9 +32,7 @@ const BottomNavigation = () => {
             >
               <Icon size={22} strokeWidth={1.7} />
 
-              <span className="text-[10px] font-medium">
-                {menu.name}
-              </span>
+              <span className="text-[10px] font-medium">{menu.name}</span>
             </NavLink>
           );
         })}

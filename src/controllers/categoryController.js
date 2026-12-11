@@ -1,6 +1,11 @@
 // import httpClient from "../components/axiosClient";
-import { mockCategories } from "../mocks/categories";
 import { getDatabase, saveDatabase } from "../mocks/mockDatabase";
+import { PERMISSIONS } from "../config/permission";
+
+import {
+  requireAnyPermission,
+  requireAllPermissions,
+} from "../utils/authorizationUtils";
 
 const getCategory = async () => {
   try {
@@ -16,7 +21,15 @@ const getCategory = async () => {
     */
 
     // Mock API
-    return structuredClone(mockCategories);
+    const database = getDatabase();
+
+    requireAnyPermission(database, [
+      PERMISSIONS.POS_VIEW,
+      PERMISSIONS.STOCK_VIEW,
+      PERMISSIONS.CATEGORIES_MANAGE,
+    ]);
+
+    return structuredClone(database.categories);
   } catch (error) {
     console.error("getCategory error:", error);
     throw error;
@@ -40,6 +53,11 @@ const createCategory = async (body) => {
     */
 
     const database = getDatabase();
+
+    requireAllPermissions(database, [
+      PERMISSIONS.STOCK_VIEW,
+      PERMISSIONS.CATEGORIES_MANAGE,
+    ]);
 
     const name = String(body.name ?? "").trim();
 
@@ -89,6 +107,11 @@ const updateCategory = async (id, body) => {
     */
 
     const database = getDatabase();
+
+    requireAllPermissions(database, [
+      PERMISSIONS.STOCK_VIEW,
+      PERMISSIONS.CATEGORIES_MANAGE,
+    ]);
 
     const category = database.categories.find((item) => item.id === id);
 

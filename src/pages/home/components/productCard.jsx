@@ -1,17 +1,29 @@
 import { Package } from "lucide-react";
 import { useState } from "react";
 
-const ProductCard = ({ product, onClick }) => {
+const ProductCard = ({ product, onClick, canAddToCart = true }) => {
   const [imageError, setImageError] = useState(false);
 
   const isOutOfStock = product.stock <= 0;
 
+  const Card = canAddToCart ? "button" : "article";
+
+  const cardProps = canAddToCart
+    ? {
+        type: "button",
+        disabled: isOutOfStock,
+        onClick: () => onClick?.(product),
+      }
+    : {};
+
   return (
-    <button
-      type="button"
-      disabled={isOutOfStock}
-      onClick={() => onClick?.(product)}
-      className="group relative grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-transparent bg-white p-3 text-left shadow-sm transition-all hover:border-primary hover:shadow-md active:scale-[0.98] disabled:opacity-50 lg:min-h-40 lg:grid-cols-[1fr_auto] lg:grid-rows-[1fr_auto] lg:p-4"
+    <Card
+      {...cardProps}
+      className={`group relative grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-transparent bg-white p-3 text-left shadow-sm transition-all lg:min-h-40 lg:grid-cols-[1fr_auto] lg:grid-rows-[1fr_auto] lg:p-4 ${
+        canAddToCart
+          ? "cursor-pointer hover:border-primary hover:shadow-md active:scale-[0.98] disabled:opacity-50"
+          : "cursor-default"
+      }`}
     >
       {/* Product Image */}
       <div className="flex aspect-square items-center justify-center lg:col-start-2 lg:row-start-2 lg:size-20">
@@ -52,7 +64,7 @@ const ProductCard = ({ product, onClick }) => {
           สินค้าหมด
         </span>
       )}
-    </button>
+    </Card>
   );
 };
 

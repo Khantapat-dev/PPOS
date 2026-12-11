@@ -19,7 +19,7 @@ const generateOrderNo = (orders) => {
   return `ORD-${String(lastNumber + 1).padStart(6, "0")}`;
 };
 
-const buildOrder = (body, database) => {
+const buildOrder = (body, database, user) => {
   const orderInformation = validateOrderInformation(body);
   if (!Array.isArray(body.items) || !body.items.length) {
     throw new Error("ไม่มีรายการสินค้า");
@@ -78,7 +78,8 @@ const buildOrder = (body, database) => {
     orderNo: generateOrderNo(database.orders),
     createdAt: new Date().toISOString(),
     paidAt: null,
-    cashier: database.settings?.cashier?.name ?? "John Doe",
+    cashierId: user.id,
+    cashier: user.name,
     status: ORDER_STATUS.PENDING,
     ...orderInformation,
     items,

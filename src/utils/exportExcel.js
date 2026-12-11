@@ -2,11 +2,14 @@ import ExcelJS from "exceljs";
 
 import { formatDateTime } from "./formatDate";
 
-const exportExcel = async ({
-  report,
-  products,
-  filters,
-}) => {
+import { getDatabase } from "../mocks/mockDatabase";
+import { PERMISSIONS } from "../config/permission";
+import { requireAllPermissions } from "./authorizationUtils";
+const exportExcel = async ({ report, products, filters }) => {
+  requireAllPermissions(getDatabase(), [
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_EXPORT,
+  ]);
   const workbook = new ExcelJS.Workbook();
 
   workbook.creator = "PPOS";
@@ -99,8 +102,7 @@ const exportExcel = async ({
   ]);
 
   [4, 6, 7, 8, 9].forEach((rowNumber) => {
-    summarySheet.getCell(`B${rowNumber}`).numFmt =
-      "#,##0.00";
+    summarySheet.getCell(`B${rowNumber}`).numFmt = "#,##0.00";
   });
 
   // Daily Sales Sheet
@@ -124,8 +126,7 @@ const exportExcel = async ({
 
   dailySheet.addRows(report.dailySales);
 
-  dailySheet.getColumn("revenue").numFmt =
-    "#,##0.00";
+  dailySheet.getColumn("revenue").numFmt = "#,##0.00";
 
   // Orders Sheet
   const orderSheet = createSheet("Orders", [
@@ -175,45 +176,43 @@ const exportExcel = async ({
       subtotal: order.subtotal,
       discount: order.discount,
       total: order.total,
-    }))
+    })),
   );
 
-  ["subtotal", "discount", "total"].forEach(
-    (key) => {
-      orderSheet.getColumn(key).numFmt =
-        "#,##0.00";
-    }
-  );
+  ["subtotal", "discount", "total"].forEach((key) => {
+    orderSheet.getColumn(key).numFmt = "#,##0.00";
+  });
 
   // Best Sellers Sheet
-  const productSheet = createSheet(
-    "Best Sellers",
-    [
-      {
-        header: "สินค้า",
-        key: "name",
-        width: 40,
-      },
-      {
-        header: "จำนวนที่ขายได้",
-        key: "quantity",
-        width: 20,
-      },
-      {
-        header: "ยอดก่อนหักส่วนลด",
-        key: "grossRevenue",
-        width: 25,
-      },
-    ]
-  );
+  const productSheet = createSheet("Best Sellers", [
+    {
+      header: "สินค้า",
+      key: "name",
+      width: 40,
+    },
+    {
+      header: "จำนวนที่ขายได้",
+      key: "quantity",
+      width: 20,
+    },
+    {
+      header: "ยอดก่อนหักส่วนลด",
+      key: "grossRevenue",
+      width: 25,
+    },
+  ]);
 
   productSheet.addRows(products);
 
-  productSheet.getColumn("grossRevenue").numFmt =
-    "#,##0.00";
+  productSheet.getColumn("grossRevenue").numFmt = "#,##0.00";
 
   // Download File
   const buffer = await workbook.xlsx.writeBuffer();
+
+  requireAllPermissions(getDatabase(), [
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_EXPORT,
+  ]);
 
   const blob = new Blob([buffer], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -225,8 +224,7 @@ const exportExcel = async ({
 
   link.href = url;
 
-  link.download =
-    `PPOS-Report-${filters.startDate}-${filters.endDate}.xlsx`;
+  link.download = `PPOS-Report-${filters.startDate}-${filters.endDate}.xlsx`;
 
   document.body.appendChild(link);
 

@@ -9,6 +9,7 @@ const ReportFilter = ({
   onExportExcel,
   onExportPDF,
   disabled,
+  canExportReport = false,
 }) => {
   const today = getDateKey(new Date());
 
@@ -109,27 +110,29 @@ const ReportFilter = ({
       </div>
 
       {/* Export Buttons */}
-      <div className="grid grid-cols-2 gap-2 sm:flex">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={onExportExcel}
-          className={`${buttonClass} text-green-600`}
-        >
-          <FileSpreadsheet size={18} className="shrink-0" />
-          Excel
-        </button>
+      {canExportReport && (
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onExportExcel}
+            className={`${buttonClass} text-green-600`}
+          >
+            <FileSpreadsheet size={18} className="shrink-0" />
+            Excel
+          </button>
 
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={onExportPDF}
-          className={`${buttonClass} text-primary`}
-        >
-          <FileText size={18} className="shrink-0" />
-          PDF
-        </button>
-      </div>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onExportPDF}
+            className={`${buttonClass} text-primary`}
+          >
+            <FileText size={18} className="shrink-0" />
+            PDF
+          </button>
+        </div>
+      )}
     </div>
   );
 };

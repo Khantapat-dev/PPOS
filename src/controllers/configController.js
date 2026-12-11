@@ -1,14 +1,15 @@
 // import httpClient from "../components/axiosClient";
 
-import {
-  getDatabase,
-  saveDatabase,
-} from "../mocks/mockDatabase";
+import { getDatabase, saveDatabase } from "../mocks/mockDatabase";
+
+import { mergeSettings, validateSettings } from "../utils/settingUtils";
+
+import { PERMISSIONS } from "../config/permission";
 
 import {
-  mergeSettings,
-  validateSettings,
-} from "../utils/settingUtils";
+  requireAnyPermission,
+  requireAllPermissions,
+} from "../utils/authorizationUtils";
 
 const getSettings = async () => {
   try {
@@ -27,6 +28,14 @@ const getSettings = async () => {
 
     // Mock API
     const database = getDatabase();
+
+    requireAnyPermission(database, [
+      PERMISSIONS.SETTINGS_VIEW,
+      PERMISSIONS.POS_VIEW,
+      PERMISSIONS.ORDERS_VIEW,
+      PERMISSIONS.ORDERS_PRINT,
+      PERMISSIONS.STOCK_VIEW,
+    ]);
 
     return mergeSettings(database.settings);
   } catch (error) {
@@ -53,6 +62,11 @@ const updateSettings = async (body) => {
 
     // Mock API
     const database = getDatabase();
+
+    requireAllPermissions(database, [
+      PERMISSIONS.SETTINGS_VIEW,
+      PERMISSIONS.SETTINGS_UPDATE,
+    ]);
 
     const settings = validateSettings(body);
 

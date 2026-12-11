@@ -10,8 +10,13 @@ import ReportSummary from "./components/reportSummary";
 import SalesChart from "./components/salesChart";
 import PaymentChart from "./components/paymentChart";
 import BestSellingProducts from "./components/bestSellingProducts";
+import usePermission from "../../hooks/usePermission";
+import { PERMISSIONS } from "../../config/permission";
 
 const ReportsPage = () => {
+  const { hasPermission } = usePermission();
+
+  const canExportReport = hasPermission(PERMISSIONS.REPORTS_EXPORT);
   const [filters, setFilters] = useState(getDefaultReportFilters);
 
   const [isExporting, setIsExporting] = useState(false);
@@ -33,7 +38,12 @@ const ReportsPage = () => {
   const isError = salesQuery.isError || productQuery.isError;
 
   const canExport =
-    Boolean(report) && !isLoading && !isFetching && !isError && !isExporting;
+    canExportReport &&
+    Boolean(report) &&
+    !isLoading &&
+    !isFetching &&
+    !isError &&
+    !isExporting;
 
   const handleExportExcel = async () => {
     if (!canExport) return;
@@ -100,6 +110,7 @@ const ReportsPage = () => {
           onExportExcel={handleExportExcel}
           onExportPDF={handleExportPDF}
           disabled={!canExport}
+          canExportReport={canExportReport}
         />
 
         {/* Export Status */}

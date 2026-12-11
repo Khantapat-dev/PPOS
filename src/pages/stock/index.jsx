@@ -22,6 +22,8 @@ import ProductTable from "./components/productTable";
 import ProductModal from "./components/productModal";
 import AdjustStockModal from "./components/adjustStockModal";
 import CategoryPanel from "./components/categoryPanel";
+import usePermission from "../../hooks/usePermission";
+import { PERMISSIONS } from "../../config/permission";
 
 const tabs = [
   { key: "products", label: "สินค้าทั้งหมด" },
@@ -31,13 +33,31 @@ const tabs = [
 const EMPTY_ARRAY = [];
 
 const StockPage = () => {
+  const { hasPermission } = usePermission();
+
+  const canCreate = hasPermission(PERMISSIONS.STOCK_CREATE);
+
+  const canEdit = hasPermission(PERMISSIONS.STOCK_UPDATE);
+
+  const canAdjust = hasPermission(PERMISSIONS.STOCK_ADJUST);
+
+  const canToggle = hasPermission(PERMISSIONS.STOCK_TOGGLE);
+
+  const canManageCategories = hasPermission(PERMISSIONS.CATEGORIES_MANAGE);
   const settingsQuery = useSettings();
+
+  const visibleTabs = tabs.filter(
+    (tab) => tab.key !== "categories" || canManageCategories,
+  );
 
   const lowStockThreshold =
     settingsQuery.data?.inventory?.lowStockThreshold ?? 5;
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState("products");
+
+  const currentTab =
+    activeTab === "categories" && !canManageCategories ? "products" : activeTab;
 
   const [filters, setFilters] = useState({
     search: "",
@@ -133,6 +153,8 @@ const StockPage = () => {
 
   // Handlers
   const handleCreate = () => {
+    if (!canCreate) return;
+
     productMutation.reset();
 
     setProductModal({
@@ -141,6 +163,8 @@ const StockPage = () => {
   };
 
   const handleEdit = (product) => {
+    if (!canEdit) return;
+
     productMutation.reset();
 
     setProductModal({
@@ -149,13 +173,17 @@ const StockPage = () => {
   };
 
   const handleAdjust = (product) => {
+    if (!canAdjust) return;
+
     stockMutation.reset();
 
     setAdjustTarget(product);
   };
 
   const handleToggleActive = (product) => {
-    if (statusMutation.isPending) return;
+    if (!canToggle || statusMutation.isPending) {
+      return;
+    }
 
     const confirmed = window.confirm(
       product.isActive
@@ -176,6 +204,9 @@ const StockPage = () => {
   const isError =
     productQuery.isError || categoryQuery.isError || settingsQuery.isError;
 
+  const canOpenProductModal =
+    productModal != null && (productModal.product ? canEdit : canCreate);
+
   return (
     <div className="h-full min-w-0 overflow-y-auto p-3 md:p-5">
       <div className="mx-auto max-w-[1600px] space-y-3 md:space-y-5">
@@ -189,7 +220,7 @@ const StockPage = () => {
             </p>
           </div>
 
-          {activeTab === "products" && (
+          {currentTab === "products" && canCreate && (
             <button
               onClick={handleCreate}
               disabled={isLoading || isError}
@@ -203,12 +234,12 @@ const StockPage = () => {
 
         {/* Tabs */}
         <div className="flex gap-4 overflow-x-auto border-b border-border md:gap-6">
-          {tabs.map((tab) => (
+          {visibleTabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={`border-b-2 px-1 pb-3 text-sm font-medium ${
-                activeTab === tab.key
+                currentTab === tab.key
                   ? "border-primary text-primary"
                   : "border-transparent text-text-secondary"
               }`}
@@ -246,7 +277,7 @@ const StockPage = () => {
           </div>
         ) : (
           <>
-            {activeTab === "products" && (
+            {currentTab === "products" && (
               <>
                 <StockSummary
                   products={products}
@@ -271,11 +302,14 @@ const StockPage = () => {
                   onToggleActive={handleToggleActive}
                   isPending={statusMutation.isPending}
                   lowStockThreshold={lowStockThreshold}
+                  canEdit={canEdit}
+                  canAdjust={canAdjust}
+                  canToggle={canToggle}
                 />
               </>
             )}
 
-            {activeTab === "categories" && (
+            {currentTab === "categories" && canManageCategories && (
               <CategoryPanel categories={categories} products={products} />
             )}
           </>
@@ -283,30 +317,40 @@ const StockPage = () => {
       </div>
 
       {/* Product Modal */}
-      {productModal && (
+      {canOpenProductModal && (
         <ProductModal
           product={productModal.product}
           categories={categories}
           isPending={productMutation.isPending}
           error={productMutation.error}
           onClose={() => setProductModal(null)}
-          onSubmit={(body) =>
+          onSubmit={(body) => {
+            if (!canOpenProductModal) return;
+            if (productMutation.isPending) return;
+
             productMutation.mutate({
               id: productModal.product?.id,
               body,
-            })
-          }
+            });
+          }}
+          canToggle={canToggle}
         />
       )}
 
       {/* Stock Modal */}
-      {adjustTarget && (
+      {adjustTarget && canAdjust && (
         <AdjustStockModal
           product={adjustTarget}
           isPending={stockMutation.isPending}
           error={stockMutation.error}
           onClose={() => setAdjustTarget(null)}
-          onSubmit={(body) => stockMutation.mutate(body)}
+          onSubmit={(body) => {
+            if (!canAdjust || stockMutation.isPending) {
+              return;
+            }
+
+            stockMutation.mutate(body);
+          }}
         />
       )}
     </div>

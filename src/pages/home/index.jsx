@@ -21,9 +21,17 @@ import useMediaQuery from "../../hooks/useMediaQuery";
 import BottomSheet from "../../components/ui/bottomSheet";
 import FloatingButton from "../../components/ui/floatingButton";
 
+import usePermission from "../../hooks/usePermission";
+import { PERMISSIONS } from "../../config/permission";
+
 const EMPTY_ARRAY = [];
 
 const HomePage = () => {
+  const { hasPermission } = usePermission();
+
+  const canCreateOrder = hasPermission(PERMISSIONS.POS_CREATE_ORDER);
+
+  const canPayment = canCreateOrder && hasPermission(PERMISSIONS.POS_PAYMENT);
   const queryClient = useQueryClient();
 
   // State
@@ -103,7 +111,8 @@ const HomePage = () => {
     !isSaveOrderOpen &&
     !saveOrderMutation.isPending &&
     !isLoading &&
-    !isError;
+    !isError &&
+    canCreateOrder;
 
   // Barcode Lookup
   const barcodeMap = useMemo(() => {
@@ -206,6 +215,7 @@ const HomePage = () => {
 
   // Product Click
   const handleProductClick = (product) => {
+    if (!canCreateOrder) return;
     const success = addToCart(product);
 
     if (!success) {
@@ -224,6 +234,7 @@ const HomePage = () => {
 
   // Open Save Order Modal
   const handleSaveOrder = () => {
+    if (!canCreateOrder) return;
     if (saveOrderMutation.isPending) return;
 
     const { items } = useCartStore.getState();
@@ -238,6 +249,7 @@ const HomePage = () => {
 
   // Open Payment Modal
   const handlePayment = () => {
+    if (!canPayment) return;
     if (saveOrderMutation.isPending) return;
 
     const { items } = useCartStore.getState();
@@ -250,6 +262,8 @@ const HomePage = () => {
 
   // Confirm Save Order
   const handleConfirmSaveOrder = (orderInformation) => {
+    if (!canCreateOrder) return;
+
     if (saveOrderMutation.isPending) return;
 
     const { items, discount } = useCartStore.getState();
@@ -287,7 +301,7 @@ const HomePage = () => {
           <ProductSearch
             value={search}
             onChange={setSearch}
-            onScan={handleBarcodeScan}
+            onScan={canCreateOrder ? handleBarcodeScan : undefined}
           />
 
           {/* Scan Feedback */}
@@ -338,16 +352,43 @@ const HomePage = () => {
             <ProductGrid
               products={filteredProducts}
               onProductClick={handleProductClick}
+              canAddToCart={canCreateOrder}
             />
           )}
         </div>
       </section>
 
       {/* Desktop Cart */}
-      {isDesktop && (
+      {canCreateOrder && isDesktop && (
         <div className="h-full w-[32%] min-w-80 max-w-[440px] shrink-0 border-l border-border">
           <CartPanel onSaveOrder={handleSaveOrder} onPayment={handlePayment} />
         </div>
+      )}
+
+      {/* Mobile & Tablet Cart */}
+      {canCreateOrder && !isDesktop && (
+        <>
+          <FloatingButton
+            icon={ShoppingCart}
+            count={totalQuantity}
+            label={`เปิดตะกร้าสินค้า ${totalQuantity} ชิ้น`}
+            onClick={() => setIsCartOpen(true)}
+          />
+
+          <BottomSheet
+            open={isCartOpen}
+            title="รายการสินค้า"
+            onClose={() => setIsCartOpen(false)}
+          >
+            <div className="h-[70dvh]">
+              <CartPanel
+                showHeader={false}
+                onSaveOrder={handleSaveOrder}
+                onPayment={handlePayment}
+              />
+            </div>
+          </BottomSheet>
+        </>
       )}
 
       {/* Mobile / Tablet Cart */}
@@ -376,13 +417,14 @@ const HomePage = () => {
         </>
       )}
 
-      <PaymentModal
-        open={isPaymentOpen}
-        onClose={() => setIsPaymentOpen(false)}
-      />
+      {canPayment && (
+        <PaymentModal
+          open={isPaymentOpen}
+          onClose={() => setIsPaymentOpen(false)}
+        />
+      )}
 
-      {/* Save Order Modal */}
-      {isSaveOrderOpen && (
+      {canCreateOrder && isSaveOrderOpen && (
         <SaveOrderModal
           onClose={handleCloseSaveOrder}
           onSubmit={handleConfirmSaveOrder}

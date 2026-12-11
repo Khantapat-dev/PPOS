@@ -10,6 +10,9 @@ import { formatCurrency } from "../../../utils/formatCurrency";
 import CashPayment from "./cashPayment";
 import QRPayment from "./QRPayment";
 import PaymentSuccess from "./paymentSuccess";
+import usePermission from "../../../hooks/usePermission";
+import { PERMISSIONS } from "../../../config/permission";
+import usePaymentDisplaySync from "../../../hooks/usePaymentDisplaySync";
 
 const PaymentModal = ({ open, onClose, order = null }) => {
   const queryClient = useQueryClient();
@@ -24,9 +27,32 @@ const PaymentModal = ({ open, onClose, order = null }) => {
   const cartTotal = useCartStore((state) => state.getTotal());
   const clearCart = useCartStore((state) => state.clearCart);
   const isExistingOrder = Boolean(order);
+  const { hasAllPermissions } = usePermission();
+
+  const canReceivePayment = hasAllPermissions(
+    isExistingOrder
+      ? [PERMISSIONS.ORDERS_VIEW, PERMISSIONS.POS_PAYMENT]
+      : [
+          PERMISSIONS.POS_VIEW,
+          PERMISSIONS.POS_CREATE_ORDER,
+          PERMISSIONS.POS_PAYMENT,
+        ],
+  );
   const items = isExistingOrder ? order.items : cartItems;
   const discount = isExistingOrder ? order.discount : cartDiscount;
   const total = isExistingOrder ? order.total : cartTotal;
+
+  const canSyncPaymentDisplay =
+    canReceivePayment && hasAllPermissions([PERMISSIONS.CUSTOMER_DISPLAY_OPEN]);
+
+  usePaymentDisplaySync({
+    open,
+    enabled: canSyncPaymentDisplay,
+    method,
+    total,
+    receivedAmount,
+    paidOrder,
+  });
 
   const paymentMutation = useMutation({
     mutationFn: createPayment,
@@ -59,6 +85,7 @@ const PaymentModal = ({ open, onClose, order = null }) => {
   const received = Number(receivedAmount);
 
   const canPay =
+    canReceivePayment &&
     items.length > 0 &&
     !paymentMutation.isPending &&
     (method === "QR" || (Number.isFinite(received) && received >= total));
@@ -117,7 +144,7 @@ const PaymentModal = ({ open, onClose, order = null }) => {
 
   return (
     <Modal
-      open={open}
+      open={open && canReceivePayment}
       title={paidOrder ? "Payment Success" : "ชำระเงิน"}
       onClose={handleClose}
       closable={!paymentMutation.isPending}

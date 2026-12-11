@@ -1,6 +1,9 @@
 import { formatCurrency } from "./formatCurrency";
 import { formatDateTime } from "./formatDate";
 import { mergeSettings } from "./settingUtils";
+import { getDatabase } from "../mocks/mockDatabase";
+import { PERMISSIONS } from "../config/permission";
+import { requirePermission } from "./authorizationUtils";
 
 const escapeHtml = (value = "") => {
   return String(value).replace(
@@ -17,28 +20,22 @@ const escapeHtml = (value = "") => {
 };
 
 const printReceipt = (order, settings) => {
+  const database = getDatabase();
+
+  requirePermission(database, PERMISSIONS.ORDERS_PRINT);
+
   if (!order || order.status !== "PAID") {
-    throw new Error(
-      "ไม่สามารถพิมพ์ใบเสร็จรายการนี้ได้",
-    );
+    throw new Error("ไม่สามารถพิมพ์ใบเสร็จรายการนี้ได้");
   }
 
-  const { store, receipt } =
-    mergeSettings(settings);
+  const { store, receipt } = mergeSettings(settings);
 
-  const paperSize =
-    receipt.paperSize === "58" ? 58 : 80;
+  const paperSize = receipt.paperSize === "58" ? 58 : 80;
 
-  const printWindow = window.open(
-    "",
-    "_blank",
-    "width=420,height=700",
-  );
+  const printWindow = window.open("", "_blank", "width=420,height=700");
 
   if (!printWindow) {
-    throw new Error(
-      "กรุณาอนุญาต Popup เพื่อพิมพ์ใบเสร็จ",
-    );
+    throw new Error("กรุณาอนุญาต Popup เพื่อพิมพ์ใบเสร็จ");
   }
 
   const items = order.items
@@ -64,9 +61,7 @@ const printReceipt = (order, settings) => {
     .join("");
 
   const paymentLabel =
-    order.payment?.method === "CASH"
-      ? "เงินสด"
-      : "QR Payment";
+    order.payment?.method === "CASH" ? "เงินสด" : "QR Payment";
 
   const html = `
     <!DOCTYPE html>
@@ -185,9 +180,7 @@ const printReceipt = (order, settings) => {
         </p>
 
         <p>
-          Date: ${escapeHtml(
-            formatDateTime(order.paidAt),
-          )}
+          Date: ${escapeHtml(formatDateTime(order.paidAt))}
         </p>
 
         ${
@@ -263,11 +256,9 @@ const printReceipt = (order, settings) => {
   printWindow.document.write(html);
   printWindow.document.close();
 
-  printWindow.addEventListener(
-    "afterprint",
-    () => printWindow.close(),
-    { once: true },
-  );
+  printWindow.addEventListener("afterprint", () => printWindow.close(), {
+    once: true,
+  });
 
   printWindow.focus();
   printWindow.print();

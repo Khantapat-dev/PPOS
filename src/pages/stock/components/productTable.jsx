@@ -12,14 +12,19 @@ const ProductTable = ({
   onToggleActive,
   isPending,
   lowStockThreshold = 5,
+  canEdit = false,
+  canAdjust = false,
+  canToggle = false,
 }) => {
+  const showActions = canEdit || canAdjust || canToggle;
+
   const columns = [
     "สินค้า",
     "หมวดหมู่",
     "ราคาขาย",
     "คงเหลือ",
     "สถานะ",
-    "จัดการ",
+    ...(showActions ? ["จัดการ"] : []),
   ];
 
   return (
@@ -133,43 +138,61 @@ const ProductTable = ({
                     />
                   </td>
 
-                  <td className="px-3 py-3 md:px-4 md:py-4">
-                    <div className="flex items-center gap-1.5 md:gap-2">
-                      <button
-                        onClick={() => onAdjust(product)}
-                        disabled={isPending}
-                        title="ปรับ Stock"
-                        aria-label="ปรับ Stock"
-                        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary disabled:opacity-50"
-                      >
-                        <PackagePlus size={17} />
-                      </button>
+                  {showActions && (
+                    <td className="px-3 py-3 md:px-4 md:py-4">
+                      <div className="flex items-center gap-1.5 md:gap-2">
+                        {/* Adjust Stock */}
+                        {canAdjust && (
+                          <button
+                            type="button"
+                            onClick={() => onAdjust(product)}
+                            disabled={isPending}
+                            title="ปรับ Stock"
+                            aria-label="ปรับ Stock"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary disabled:opacity-50"
+                          >
+                            <PackagePlus size={17} />
+                          </button>
+                        )}
 
-                      <button
-                        onClick={() => onEdit(product)}
-                        disabled={isPending}
-                        title="แก้ไขสินค้า"
-                        aria-label="แก้ไขสินค้า"
-                        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary disabled:opacity-50"
-                      >
-                        <Pencil size={17} />
-                      </button>
+                        {/* Edit Product */}
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => onEdit(product)}
+                            disabled={isPending}
+                            title="แก้ไขสินค้า"
+                            aria-label="แก้ไขสินค้า"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary disabled:opacity-50"
+                          >
+                            <Pencil size={17} />
+                          </button>
+                        )}
 
-                      <button
-                        onClick={() => onToggleActive(product)}
-                        disabled={isPending}
-                        title={product.isActive ? "ปิดการขาย" : "เปิดการขาย"}
-                        aria-label={
-                          product.isActive ? "ปิดการขาย" : "เปิดการขาย"
-                        }
-                        className={`flex size-9 shrink-0 items-center justify-center rounded-lg border border-border ${
-                          product.isActive ? "text-green-600" : "text-gray-400"
-                        }`}
-                      >
-                        <Power size={17} />
-                      </button>
-                    </div>
-                  </td>
+                        {/* Toggle Active */}
+                        {canToggle && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleActive(product)}
+                            disabled={isPending}
+                            title={
+                              product.isActive ? "ปิดการขาย" : "เปิดการขาย"
+                            }
+                            aria-label={
+                              product.isActive ? "ปิดการขาย" : "เปิดการขาย"
+                            }
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-lg border border-border disabled:opacity-50 ${
+                              product.isActive
+                                ? "text-green-600"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            <Power size={17} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })

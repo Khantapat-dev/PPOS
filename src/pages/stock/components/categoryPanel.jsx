@@ -7,8 +7,16 @@ import {
   createCategory,
   updateCategory,
 } from "../../../controllers/categoryController";
+import usePermission from "../../../hooks/usePermission";
+import { PERMISSIONS } from "../../../config/permission";
 
 const CategoryPanel = ({ categories, products }) => {
+  const { hasAllPermissions } = usePermission();
+
+  const canManageCategories = hasAllPermissions([
+    PERMISSIONS.STOCK_VIEW,
+    PERMISSIONS.CATEGORIES_MANAGE,
+  ]);
   const queryClient = useQueryClient();
 
   const [name, setName] = useState("");
@@ -31,6 +39,8 @@ const CategoryPanel = ({ categories, products }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
+    if (!canManageCategories) return;
+
     if (!name.trim() || mutation.isPending) return;
 
     mutation.mutate({
@@ -38,6 +48,8 @@ const CategoryPanel = ({ categories, products }) => {
       name,
     });
   };
+
+  if (!canManageCategories) return null;
 
   return (
     <div className="min-w-0 rounded-xl border border-border bg-white p-3 md:p-5">

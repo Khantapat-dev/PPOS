@@ -13,8 +13,13 @@ import InventorySettings from "./components/inventorySettings";
 import ReceiptSettings from "./components/receiptSettings";
 
 import DataManagement from "./components/dataManagement";
+import usePermission from "../../hooks/usePermission";
+import { PERMISSIONS } from "../../config/permission";
 
 const SettingsForm = ({ settings }) => {
+  const { hasPermission } = usePermission();
+
+  const canUpdate = hasPermission(PERMISSIONS.SETTINGS_UPDATE);
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState(() => structuredClone(settings));
@@ -35,6 +40,8 @@ const SettingsForm = ({ settings }) => {
   });
 
   const handleChange = (section, value) => {
+    if (!canUpdate) return;
+
     mutation.reset();
 
     setForm((prev) => ({
@@ -45,6 +52,8 @@ const SettingsForm = ({ settings }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (!canUpdate) return;
 
     if (!isDirty || mutation.isPending) return;
 
@@ -60,7 +69,7 @@ const SettingsForm = ({ settings }) => {
   return (
     <form onSubmit={handleSubmit} className="min-w-0 space-y-3 md:space-y-5">
       <fieldset
-        disabled={mutation.isPending}
+        disabled={!canUpdate && mutation.isPending}
         className="min-w-0 space-y-3 md:space-y-5"
       >
         <StoreSettings
@@ -96,39 +105,44 @@ const SettingsForm = ({ settings }) => {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-        {isDirty && (
-          <span className="text-xs text-text-secondary sm:mr-auto sm:text-sm">
-            มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก
-          </span>
-        )}
+      {canUpdate && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+          {isDirty && (
+            <span className="text-xs text-text-secondary sm:mr-auto sm:text-sm">
+              มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก
+            </span>
+          )}
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={!isDirty || mutation.isPending}
-            className="h-11 rounded-lg border border-border bg-white px-3 text-sm disabled:opacity-50 md:px-5"
-          >
-            ยกเลิก
-          </button>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={!isDirty || mutation.isPending}
+              className="h-11 rounded-lg border border-border bg-white px-3 text-sm disabled:opacity-50 md:px-5"
+            >
+              ยกเลิก
+            </button>
 
-          <button
-            type="submit"
-            disabled={!isDirty || mutation.isPending}
-            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50 md:px-5"
-          >
-            <Save size={18} className="shrink-0" />
+            <button
+              type="submit"
+              disabled={!isDirty || mutation.isPending}
+              className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50 md:px-5"
+            >
+              <Save size={18} className="shrink-0" />
 
-            {mutation.isPending ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}
-          </button>
+              {mutation.isPending ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </form>
   );
 };
 
 const SettingsPage = () => {
+  const { hasPermission } = usePermission();
+
+  const canBackup = hasPermission(PERMISSIONS.SETTINGS_BACKUP);
   const { data: settings, isLoading, isError, refetch } = useSettings();
 
   return (
@@ -160,7 +174,7 @@ const SettingsPage = () => {
         ) : settings ? (
           <>
             <SettingsForm settings={settings} />
-            <DataManagement />
+            {canBackup && <DataManagement />}
           </>
         ) : null}
       </div>

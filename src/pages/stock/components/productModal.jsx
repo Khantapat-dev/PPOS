@@ -10,6 +10,7 @@ const ProductModal = ({
   onSubmit,
   isPending,
   error,
+  canToggle = false,
 }) => {
   const isEdit = Boolean(product);
   const barcodeRef = useRef(null);
@@ -38,7 +39,28 @@ const ProductModal = ({
 
     if (isPending) return;
 
-    onSubmit(form);
+    // Create Product
+    if (!isEdit) {
+      onSubmit(form);
+      return;
+    }
+
+    // Update Product
+    const body = {
+      sku: form.sku,
+      barcode: form.barcode,
+      name: form.name,
+      description: form.description,
+      price: form.price,
+      categoryId: form.categoryId,
+      image: form.image,
+    };
+
+    if (canToggle) {
+      body.isActive = form.isActive;
+    }
+
+    onSubmit(body);
   };
 
   const inputClass =
@@ -153,7 +175,7 @@ const ProductModal = ({
             />
           </label>
 
-         <label className="block min-w-0 space-y-1">
+          <label className="block min-w-0 space-y-1">
             <span className="text-sm font-medium">
               {isEdit ? "จำนวนคงเหลือ" : "จำนวนเริ่มต้น"}
             </span>
@@ -200,8 +222,9 @@ const ProductModal = ({
           <input
             type="checkbox"
             checked={form.isActive}
+            disabled={isEdit && !canToggle}
             onChange={(e) => handleChange("isActive", e.target.checked)}
-            className="size-4 accent-primary"
+            className="size-4 accent-primary disabled:opacity-50"
           />
 
           <span className="text-sm">เปิดการขาย</span>
