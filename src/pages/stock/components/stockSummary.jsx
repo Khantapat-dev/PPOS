@@ -38,7 +38,7 @@ const StockSummary = ({ products = [], lowStockThreshold = 5 }) => {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
       {cards.map((card) => (
         <SummaryCard key={card.title} {...card} />
       ))}

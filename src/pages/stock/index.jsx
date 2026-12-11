@@ -168,17 +168,21 @@ const StockPage = () => {
     }
   };
 
-  const isLoading = productQuery.isLoading || categoryQuery.isLoading || settingsQuery.isLoading;
+  const isLoading =
+    productQuery.isLoading ||
+    categoryQuery.isLoading ||
+    settingsQuery.isLoading;
 
-  const isError = productQuery.isError || categoryQuery.isError || settingsQuery.isError;
+  const isError =
+    productQuery.isError || categoryQuery.isError || settingsQuery.isError;
 
   return (
-    <div className="h-full overflow-y-auto p-5">
-      <div className="mx-auto max-w-[1600px] space-y-5">
+    <div className="h-full min-w-0 overflow-y-auto p-3 md:p-5">
+      <div className="mx-auto max-w-[1600px] space-y-3 md:space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">จัดการสินค้า</h1>
+            <h1 className="text-xl font-semibold md:text-2xl">จัดการสินค้า</h1>
 
             <p className="mt-1 text-sm text-text-secondary">
               จัดการสินค้าและจำนวนคงเหลือ
@@ -189,7 +193,7 @@ const StockPage = () => {
             <button
               onClick={handleCreate}
               disabled={isLoading || isError}
-              className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
+              className="flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50 sm:w-auto md:px-5"
             >
               <Plus size={20} />
               เพิ่มสินค้า
@@ -198,7 +202,7 @@ const StockPage = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-6 border-b border-border">
+        <div className="flex gap-4 overflow-x-auto border-b border-border md:gap-6">
           {tabs.map((tab) => (
             <button
               key={tab.key}

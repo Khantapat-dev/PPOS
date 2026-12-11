@@ -15,19 +15,22 @@ const PaymentSuccess = ({ order, onClose }) => {
     }
   };
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="flex size-24 items-center justify-center rounded-full bg-green-50">
-        <CircleCheck size={56} strokeWidth={1.5} className="text-green-600" />
+    <div className="flex min-w-0 flex-col items-center gap-3 sm:gap-4">
+      <div className="flex size-20 items-center justify-center rounded-full bg-green-50 sm:size-24">
+        <CircleCheck
+          strokeWidth={1.5}
+          className="size-12 text-green-600 sm:size-14"
+        />
       </div>
 
       <div className="text-center">
-        <h3 className="text-2xl font-semibold">ชำระเงินสำเร็จ</h3>
+        <h3 className="text-xl font-semibold sm:text-2xl">ชำระเงินสำเร็จ</h3>
 
         <p className="mt-1 text-sm text-text-secondary">{order.orderNo}</p>
       </div>
 
-      <div className="w-full space-y-3 rounded-xl bg-background p-4">
-        <div className="flex justify-between">
+      <div className="w-full min-w-0 space-y-3 rounded-xl bg-background p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span>ยอดชำระเงิน</span>
 
           <span className="font-semibold">{formatCurrency(order.total)} ฿</span>

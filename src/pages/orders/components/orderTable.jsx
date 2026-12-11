@@ -10,14 +10,15 @@ const OrderTable = ({ orders = [], selectedOrderId, onSelect }) => {
   const columns = ["เลขที่รายการ", "วันที่", "จำนวน", "ยอดรวม", "สถานะ"];
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-white">
-      <table className="w-full whitespace-nowrap text-left text-sm">
+    <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-white">
+      <table className="w-full min-w-[580px] whitespace-nowrap text-left text-xs md:text-sm">
         <thead className="border-b border-border bg-gray-50">
           <tr>
             {columns.map((column) => (
               <th
                 key={column}
-                className="px-4 py-4 font-medium text-text-secondary"
+                scope="col"
+                className="px-3 py-3 font-medium text-text-secondary md:px-4 md:py-4"
               >
                 {column}
               </th>
@@ -52,12 +53,19 @@ const OrderTable = ({ orders = [], selectedOrderId, onSelect }) => {
               return (
                 <tr
                   key={order.id}
+                  tabIndex={0}
                   onClick={() => onSelect(order.id)}
-                  className={`cursor-pointer border-b border-border transition-colors last:border-b-0 ${
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onSelect(order.id);
+                    }
+                  }}
+                  className={`cursor-pointer border-b border-border transition-colors last:border-b-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
                     isSelected ? "bg-primary-light" : "hover:bg-gray-50"
                   }`}
                 >
-                  <td className="px-4 py-4">
+                  <td className="px-3 py-3 md:px-4 md:py-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{order.orderNo}</span>
@@ -83,17 +91,16 @@ const OrderTable = ({ orders = [], selectedOrderId, onSelect }) => {
                     </div>
                   </td>
 
-                  <td className="px-4 py-4 text-text-secondary">
+                  <td className="px-3 py-3 md:px-4 md:py-4 text-text-secondary">
                     {formatDateTime(order.createdAt)}
                   </td>
 
-                  <td className="px-4 py-4">{quantity}</td>
-
-                  <td className="px-4 py-4 font-medium">
+                  <td className="px-3 py-3 md:px-4 md:py-4">{quantity}</td>
+                  <td className="px-3 py-3 md:px-4 md:py-4 font-medium">
                     {formatCurrency(order.total)} ฿
                   </td>
 
-                  <td className="px-4 py-4">
+                  <td className="px-3 py-3 md:px-4 md:py-4">
                     <OrderStatus status={order.status} />
                   </td>
                 </tr>

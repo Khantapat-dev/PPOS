@@ -4,7 +4,7 @@ import SettingSection from "./settingSection";
 
 const CashierSettings = ({ value, onChange }) => {
   const inputClass =
-    "h-11 w-full rounded-lg border border-border px-3 text-sm outline-none focus:border-primary";
+    "h-11 w-full min-w-0 rounded-lg border border-border px-3 text-sm outline-none focus:border-primary";
 
   return (
     <SettingSection
@@ -12,11 +12,9 @@ const CashierSettings = ({ value, onChange }) => {
       description="ข้อมูลผู้ดำเนินการขายสินค้า"
       icon={UserRound}
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         <label className="space-y-2">
-          <span className="text-sm font-medium">
-            ชื่อผู้ใช้งาน *
-          </span>
+          <span className="text-sm font-medium">ชื่อผู้ใช้งาน *</span>
 
           <input
             required
@@ -32,9 +30,7 @@ const CashierSettings = ({ value, onChange }) => {
         </label>
 
         <label className="space-y-2">
-          <span className="text-sm font-medium">
-            ตำแหน่ง
-          </span>
+          <span className="text-sm font-medium">ตำแหน่ง</span>
 
           <input
             value={value.role}

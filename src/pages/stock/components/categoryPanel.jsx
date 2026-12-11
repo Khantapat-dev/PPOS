@@ -40,22 +40,25 @@ const CategoryPanel = ({ categories, products }) => {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-white p-5">
-      <h2 className="text-lg font-semibold">จัดการหมวดหมู่</h2>
+    <div className="min-w-0 rounded-xl border border-border bg-white p-3 md:p-5">
+      <h2 className="text-base font-semibold md:text-lg">จัดการหมวดหมู่</h2>
 
-      <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap gap-3">
+      <form
+        onSubmit={handleSubmit}
+        className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3"
+      >
         <input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="ชื่อหมวดหมู่"
           aria-label="ชื่อหมวดหมู่"
-          className="h-11 min-w-48 flex-1 rounded-lg border border-border px-3 outline-none focus:border-primary"
+          className="h-11 w-full min-w-0 flex-1 rounded-lg border border-border px-3 text-sm outline-none focus:border-primary sm:min-w-48"
         />
 
         <button
           disabled={mutation.isPending}
-          className="flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm text-white"
+          className="flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm text-white hover:bg-primary-hover sm:w-auto"
         >
           <Plus size={18} />
 
@@ -71,7 +74,7 @@ const CategoryPanel = ({ categories, products }) => {
               setName("");
               mutation.reset();
             }}
-            className="rounded-lg border border-border px-4"
+            className="h-11 w-full rounded-lg border border-border px-4 text-sm sm:w-auto"
           >
             ยกเลิก
           </button>
@@ -91,7 +94,7 @@ const CategoryPanel = ({ categories, products }) => {
           return (
             <div
               key={category.id}
-              className="flex items-center justify-between py-4"
+              className="flex min-w-0 items-center justify-between gap-3 py-3 md:py-4"
             >
               <div>
                 <p className="font-medium">{category.name}</p>

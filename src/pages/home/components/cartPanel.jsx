@@ -4,13 +4,23 @@ import useCartStore from "../../../stores/cartStore";
 import CartList from "./cartList";
 import CartSummary from "./cartSummary";
 
-const CartPanel = ({ onSaveOrder, onPayment }) => {
-  const totalQuantity = useCartStore((state) => state.getTotalQuantity());
+const CartPanel = ({
+  onSaveOrder,
+  onPayment,
+  showHeader = true,
+}) => {
+  const totalQuantity = useCartStore(
+    (state) => state.getTotalQuantity(),
+  );
 
-  const clearCart = useCartStore((state) => state.clearCart);
+  const clearCart = useCartStore(
+    (state) => state.clearCart,
+  );
 
   const handleClearCart = () => {
-    const confirmed = window.confirm("ต้องการล้างรายการสินค้าทั้งหมดหรือไม่?");
+    const confirmed = window.confirm(
+      "ต้องการล้างรายการสินค้าทั้งหมดหรือไม่?",
+    );
 
     if (confirmed) {
       clearCart();
@@ -18,14 +28,19 @@ const CartPanel = ({ onSaveOrder, onPayment }) => {
   };
 
   return (
-    <aside className="flex h-full w-[32%] min-w-80 max-w-[440px] shrink-0 flex-col border-l border-border bg-white">
+    <aside className="flex h-full min-h-0 w-full flex-col bg-white">
+
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-4">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3 md:py-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold">รายการสินค้า</h2>
+          {showHeader && (
+            <h2 className="text-lg font-semibold">
+              รายการสินค้า
+            </h2>
+          )}
 
           <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary">
-            {totalQuantity}
+            {totalQuantity} ชิ้น
           </span>
         </div>
 
@@ -44,7 +59,10 @@ const CartPanel = ({ onSaveOrder, onPayment }) => {
       <CartList />
 
       {/* Summary */}
-      <CartSummary onSaveOrder={onSaveOrder} onPayment={onPayment} />
+      <CartSummary
+        onSaveOrder={onSaveOrder}
+        onPayment={onPayment}
+      />
     </aside>
   );
 };

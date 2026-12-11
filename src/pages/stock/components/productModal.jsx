@@ -42,7 +42,7 @@ const ProductModal = ({
   };
 
   const inputClass =
-    "h-11 w-full rounded-lg border border-border px-3 text-sm outline-none focus:border-primary";
+    "h-11 w-full min-w-0 rounded-lg border border-border px-3 text-base outline-none focus:border-primary sm:text-sm";
 
   return (
     <Modal
@@ -51,9 +51,9 @@ const ProductModal = ({
       onClose={onClose}
       closable={!isPending}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="min-w-0 space-y-3 sm:space-y-4">
         {/* Image Preview */}
-        <div className="flex h-32 items-center justify-center overflow-hidden rounded-lg bg-background">
+        <div className="flex h-24 items-center justify-center overflow-hidden rounded-lg bg-background sm:h-32">
           {form.image ? (
             <img
               src={form.image}
@@ -94,7 +94,7 @@ const ProductModal = ({
                   e.preventDefault();
                 }
               }}
-              className="h-11 min-w-0 flex-1 rounded-lg border border-border px-3 text-sm outline-none focus:border-primary"
+              className="h-11 min-w-0 flex-1 rounded-lg border border-border px-3 text-base outline-none focus:border-primary sm:text-sm"
             />
 
             <button
@@ -138,8 +138,8 @@ const ProductModal = ({
           />
         </label>
 
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
+          <label className="block min-w-0 space-y-1">
             <span className="text-sm font-medium">ราคาขาย *</span>
 
             <input
@@ -153,7 +153,7 @@ const ProductModal = ({
             />
           </label>
 
-          <label className="block space-y-1">
+         <label className="block min-w-0 space-y-1">
             <span className="text-sm font-medium">
               {isEdit ? "จำนวนคงเหลือ" : "จำนวนเริ่มต้น"}
             </span>
@@ -196,7 +196,7 @@ const ProductModal = ({
           </select>
         </label>
 
-        <label className="flex items-center gap-3">
+        <label className="flex min-h-10 cursor-pointer items-center gap-3">
           <input
             type="checkbox"
             checked={form.isActive}
@@ -213,7 +213,7 @@ const ProductModal = ({
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
+        <div className="grid grid-cols-2 gap-2 border-t border-border pt-4 sm:gap-3">
           <button
             type="button"
             disabled={isPending}

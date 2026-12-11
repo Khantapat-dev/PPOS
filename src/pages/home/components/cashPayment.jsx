@@ -40,16 +40,17 @@ const CashPayment = ({
           value={receivedAmount}
           onChange={(e) => onChange(e.target.value)}
           placeholder="0.00"
-          className="h-14 w-full rounded-lg border border-border px-4 text-right text-2xl font-semibold outline-none focus:border-primary"
+          inputMode="decimal"
+          className="h-12 w-full min-w-0 rounded-lg border border-border px-3 text-right text-xl font-semibold tabular-nums outline-none focus:border-primary sm:h-14 sm:px-4 sm:text-2xl"
         />
       </div>
 
       {/* Quick Amount */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => onChange(String(total))}
-          className="rounded-lg border border-primary py-3 text-sm font-medium text-primary hover:bg-primary-light"
+          className="rounded-lg border border-primary py-3 text-sm sm:text-base font-medium text-primary hover:bg-primary-light"
         >
           พอดี
         </button>
@@ -71,12 +72,12 @@ const CashPayment = ({
       </div>
 
       {/* Change */}
-      <div className="flex items-center justify-between rounded-xl bg-green-50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-green-50 p-3 sm:p-4">
         <span className="font-medium text-green-700">
           เงินทอน
         </span>
 
-        <span className="text-2xl font-semibold text-green-700">
+        <span className="min-w-0 break-words text-xl font-semibold tabular-nums text-green-700 sm:text-2xl">
           {formatCurrency(change)} ฿
         </span>
       </div>

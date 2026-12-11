@@ -1,8 +1,4 @@
-const CategoryFilter = ({
-  categories = [],
-  selectedCategory,
-  onChange,
-}) => {
+const CategoryFilter = ({ categories = [], selectedCategory, onChange }) => {
   const items = [
     {
       id: "all",
@@ -12,10 +8,9 @@ const CategoryFilter = ({
   ];
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-1">
+    <div className="flex gap-2 overflow-x-auto pb-1 md:gap-3">
       {items.map((category) => {
-        const isActive =
-          selectedCategory === category.id;
+        const isActive = selectedCategory === category.id;
 
         return (
           <button
@@ -23,7 +18,7 @@ const CategoryFilter = ({
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(category.id)}
-            className={`h-10 min-w-28 shrink-0 rounded-lg border px-4 text-sm font-medium transition-colors ${
+            className={`h-9 shrink-0 whitespace-nowrap rounded-lg border px-3 md:h-10 md:min-w-28 md:px-4 ${
               isActive
                 ? "border-primary bg-primary text-white"
                 : "border-gray-300 bg-white text-text-secondary hover:border-primary hover:text-primary"

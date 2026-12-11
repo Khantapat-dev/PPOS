@@ -1,14 +1,9 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 
-import {
-  useSalesReport,
-  useBestSellingProducts,
-} from "../../hooks/useReports";
+import { useSalesReport, useBestSellingProducts } from "../../hooks/useReports";
 
-import {
-  getDefaultReportFilters,
-} from "../../utils/reportUtils";
+import { getDefaultReportFilters } from "../../utils/reportUtils";
 
 import ReportFilter from "./components/reportFilter";
 import ReportSummary from "./components/reportSummary";
@@ -17,43 +12,28 @@ import PaymentChart from "./components/paymentChart";
 import BestSellingProducts from "./components/bestSellingProducts";
 
 const ReportsPage = () => {
-  const [filters, setFilters] = useState(
-    getDefaultReportFilters
-  );
+  const [filters, setFilters] = useState(getDefaultReportFilters);
 
-  const [isExporting, setIsExporting] =
-    useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const [exportError, setExportError] =
-    useState("");
+  const [exportError, setExportError] = useState("");
 
   const salesQuery = useSalesReport(filters);
 
-  const productQuery =
-    useBestSellingProducts(filters);
+  const productQuery = useBestSellingProducts(filters);
 
   const report = salesQuery.data;
 
   const products = productQuery.data ?? [];
 
-  const isLoading =
-    salesQuery.isLoading ||
-    productQuery.isLoading;
+  const isLoading = salesQuery.isLoading || productQuery.isLoading;
 
-  const isFetching =
-    salesQuery.isFetching ||
-    productQuery.isFetching;
+  const isFetching = salesQuery.isFetching || productQuery.isFetching;
 
-  const isError =
-    salesQuery.isError ||
-    productQuery.isError;
+  const isError = salesQuery.isError || productQuery.isError;
 
   const canExport =
-    Boolean(report) &&
-    !isLoading &&
-    !isFetching &&
-    !isError &&
-    !isExporting;
+    Boolean(report) && !isLoading && !isFetching && !isError && !isExporting;
 
   const handleExportExcel = async () => {
     if (!canExport) return;
@@ -62,9 +42,7 @@ const ReportsPage = () => {
       setIsExporting(true);
       setExportError("");
 
-      const { exportExcel } = await import(
-        "../../utils/exportExcel"
-      );
+      const { exportExcel } = await import("../../utils/exportExcel");
 
       await exportExcel({
         report,
@@ -85,9 +63,7 @@ const ReportsPage = () => {
       setIsExporting(true);
       setExportError("");
 
-      const { exportPDF } = await import(
-        "../../utils/exportPDF"
-      );
+      const { exportPDF } = await import("../../utils/exportPDF");
 
       exportPDF({
         report,
@@ -106,13 +82,11 @@ const ReportsPage = () => {
   };
 
   return (
-    <div className="h-full overflow-y-auto p-5">
-      <div className="mx-auto max-w-[1600px] space-y-5">
+    <div className="h-full min-w-0 overflow-y-auto p-3 md:p-5">
+      <div className="mx-auto max-w-[1600px] space-y-3 md:space-y-5">
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-semibold">
-            รายงานการขาย
-          </h1>
+          <h1 className="text-xl font-semibold md:text-2xl">รายงานการขาย</h1>
 
           <p className="mt-1 text-sm text-text-secondary">
             สรุปและวิเคราะห์ข้อมูลการขาย
@@ -130,9 +104,7 @@ const ReportsPage = () => {
 
         {/* Export Status */}
         {isExporting && (
-          <p className="text-sm text-text-secondary">
-            กำลังสร้างไฟล์รายงาน...
-          </p>
+          <p className="text-sm text-text-secondary">กำลังสร้างไฟล์รายงาน...</p>
         )}
 
         {exportError && (
@@ -144,20 +116,13 @@ const ReportsPage = () => {
         {/* Content */}
         {isLoading ? (
           <div className="flex min-h-80 flex-col items-center justify-center gap-3">
-            <LoaderCircle
-              size={32}
-              className="animate-spin text-primary"
-            />
+            <LoaderCircle size={32} className="animate-spin text-primary" />
 
-            <p className="text-sm text-text-secondary">
-              กำลังโหลดรายงาน...
-            </p>
+            <p className="text-sm text-text-secondary">กำลังโหลดรายงาน...</p>
           </div>
         ) : isError ? (
           <div className="flex min-h-80 flex-col items-center justify-center gap-3">
-            <p className="text-danger">
-              ไม่สามารถโหลดรายงานได้
-            </p>
+            <p className="text-danger">ไม่สามารถโหลดรายงานได้</p>
 
             <button
               onClick={handleRetry}
@@ -168,22 +133,14 @@ const ReportsPage = () => {
           </div>
         ) : report ? (
           <>
-            <ReportSummary
-              summary={report.summary}
-            />
+            <ReportSummary summary={report.summary} />
 
-            <SalesChart
-              data={report.dailySales}
-            />
+            <SalesChart data={report.dailySales} />
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <PaymentChart
-                data={report.paymentMethods}
-              />
+            <div className="grid min-w-0 grid-cols-1 gap-3 md:gap-5 xl:grid-cols-2">
+              <PaymentChart data={report.paymentMethods} />
 
-              <BestSellingProducts
-                products={products}
-              />
+              <BestSellingProducts products={products} />
             </div>
           </>
         ) : null}

@@ -21,7 +21,7 @@ const DataManagement = () => {
       description="สำรองข้อมูลภายในระบบ"
       icon={Database}
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
         <div>
           <p className="text-sm font-medium">
             Backup Database
@@ -35,7 +35,7 @@ const DataManagement = () => {
         <button
           type="button"
           onClick={handleBackup}
-          className="flex h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm hover:border-primary hover:text-primary"
+          className="flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm hover:border-primary hover:text-primary sm:w-auto"
         >
           <Download size={18} />
 

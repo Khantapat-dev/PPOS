@@ -11,7 +11,7 @@ const StoreSettings = ({ value, onChange }) => {
   };
 
   const inputClass =
-    "h-11 w-full rounded-lg border border-border px-3 text-sm outline-none focus:border-primary";
+    "h-11 w-full min-w-0 rounded-lg border border-border px-3 text-sm outline-none focus:border-primary";
 
   return (
     <SettingSection
@@ -19,62 +19,46 @@ const StoreSettings = ({ value, onChange }) => {
       description="ข้อมูลสำหรับแสดงบนใบเสร็จ"
       icon={Store}
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         <label className="space-y-2">
-          <span className="text-sm font-medium">
-            ชื่อร้านค้า *
-          </span>
+          <span className="text-sm font-medium">ชื่อร้านค้า *</span>
 
           <input
             required
             value={value.name}
-            onChange={(e) =>
-              handleChange("name", e.target.value)
-            }
+            onChange={(e) => handleChange("name", e.target.value)}
             className={inputClass}
           />
         </label>
 
         <label className="space-y-2">
-          <span className="text-sm font-medium">
-            เบอร์โทรศัพท์
-          </span>
+          <span className="text-sm font-medium">เบอร์โทรศัพท์</span>
 
           <input
             type="tel"
             value={value.phone}
-            onChange={(e) =>
-              handleChange("phone", e.target.value)
-            }
+            onChange={(e) => handleChange("phone", e.target.value)}
             className={inputClass}
           />
         </label>
 
         <label className="space-y-2 md:col-span-2">
-          <span className="text-sm font-medium">
-            ที่อยู่ร้านค้า
-          </span>
+          <span className="text-sm font-medium">ที่อยู่ร้านค้า</span>
 
           <textarea
             rows={3}
             value={value.address}
-            onChange={(e) =>
-              handleChange("address", e.target.value)
-            }
+            onChange={(e) => handleChange("address", e.target.value)}
             className="w-full resize-none rounded-lg border border-border p-3 text-sm outline-none focus:border-primary"
           />
         </label>
 
         <label className="space-y-2">
-          <span className="text-sm font-medium">
-            เลขประจำตัวผู้เสียภาษี
-          </span>
+          <span className="text-sm font-medium">เลขประจำตัวผู้เสียภาษี</span>
 
           <input
             value={value.taxId}
-            onChange={(e) =>
-              handleChange("taxId", e.target.value)
-            }
+            onChange={(e) => handleChange("taxId", e.target.value)}
             className={inputClass}
           />
         </label>

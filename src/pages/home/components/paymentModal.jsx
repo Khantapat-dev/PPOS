@@ -125,18 +125,18 @@ const PaymentModal = ({ open, onClose, order = null }) => {
       {paidOrder ? (
         <PaymentSuccess order={paidOrder} onClose={handleClose} />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           {/* Total */}
-          <div className="rounded-xl bg-background p-5 text-center">
+          <div className="rounded-xl bg-background p-3 text-center sm:p-5">
             <p className="text-sm text-text-secondary">ยอดที่ต้องชำระ</p>
 
-            <p className="mt-1 text-4xl font-semibold text-primary">
+            <p className="mt-1 break-words text-3xl font-semibold tabular-nums text-primary sm:text-4xl">
               {formatCurrency(total)} ฿
             </p>
           </div>
 
           {/* Payment Method */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             {methods.map((item) => {
               const Icon = item.icon;
               const active = method === item.value;
@@ -147,7 +147,7 @@ const PaymentModal = ({ open, onClose, order = null }) => {
                   type="button"
                   disabled={paymentMutation.isPending}
                   onClick={() => setMethod(item.value)}
-                  className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition ${
+                  className={`flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border p-3 transition sm:p-4 ${
                     active
                       ? "border-primary bg-primary-light text-primary"
                       : "border-border text-text-secondary"

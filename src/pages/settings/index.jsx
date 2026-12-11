@@ -58,8 +58,11 @@ const SettingsForm = ({ settings }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <fieldset disabled={mutation.isPending} className="space-y-5">
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-3 md:space-y-5">
+      <fieldset
+        disabled={mutation.isPending}
+        className="min-w-0 space-y-3 md:space-y-5"
+      >
         <StoreSettings
           value={form.store}
           onChange={(value) => handleChange("store", value)}
@@ -93,31 +96,33 @@ const SettingsForm = ({ settings }) => {
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         {isDirty && (
-          <span className="mr-auto text-sm text-text-secondary">
+          <span className="text-xs text-text-secondary sm:mr-auto sm:text-sm">
             มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={handleReset}
-          disabled={!isDirty || mutation.isPending}
-          className="h-11 rounded-lg border border-border bg-white px-5 text-sm disabled:opacity-50"
-        >
-          ยกเลิก
-        </button>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={!isDirty || mutation.isPending}
+            className="h-11 rounded-lg border border-border bg-white px-3 text-sm disabled:opacity-50 md:px-5"
+          >
+            ยกเลิก
+          </button>
 
-        <button
-          type="submit"
-          disabled={!isDirty || mutation.isPending}
-          className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
-        >
-          <Save size={18} />
+          <button
+            type="submit"
+            disabled={!isDirty || mutation.isPending}
+            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50 md:px-5"
+          >
+            <Save size={18} className="shrink-0" />
 
-          {mutation.isPending ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}
-        </button>
+            {mutation.isPending ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -127,10 +132,10 @@ const SettingsPage = () => {
   const { data: settings, isLoading, isError, refetch } = useSettings();
 
   return (
-    <div className="h-full overflow-y-auto p-5">
-      <div className="mx-auto max-w-5xl space-y-5">
+    <div className="h-full min-w-0 overflow-y-auto p-3 md:p-5">
+      <div className="mx-auto max-w-5xl space-y-3 md:space-y-5">
         <div>
-          <h1 className="text-2xl font-semibold">ตั้งค่าระบบ</h1>
+          <h1 className="text-xl font-semibold md:text-2xl">ตั้งค่าระบบ</h1>
 
           <p className="mt-1 text-sm text-text-secondary">
             จัดการข้อมูลร้านค้าและการตั้งค่าระบบ
@@ -153,10 +158,11 @@ const SettingsPage = () => {
             </button>
           </div>
         ) : settings ? (
-          <SettingsForm settings={settings} />
-        ) : (
-          <DataManagement />
-        )}
+          <>
+            <SettingsForm settings={settings} />
+            <DataManagement />
+          </>
+        ) : null}
       </div>
     </div>
   );

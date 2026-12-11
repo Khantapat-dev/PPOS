@@ -23,14 +23,15 @@ const ProductTable = ({
   ];
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-white">
-      <table className="w-full whitespace-nowrap text-left text-sm">
+    <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-white">
+      <table className="w-full min-w-[760px] whitespace-nowrap text-left text-xs md:text-sm">
         <thead className="border-b border-border bg-gray-50">
           <tr>
             {columns.map((column) => (
               <th
                 key={column}
-                className="px-4 py-4 font-medium text-text-secondary"
+                scope="col"
+                className="px-3 py-3 font-medium text-text-secondary md:px-4 md:py-4"
               >
                 {column}
               </th>
@@ -64,13 +65,15 @@ const ProductTable = ({
                   key={product.id}
                   className="border-b border-border last:border-b-0 hover:bg-gray-50"
                 >
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background">
+                  <td className="px-3 py-3 md:px-4 md:py-4">
+                    <div className="flex min-w-0 items-center gap-2 md:gap-3">
+                      {/* Product Image */}
+                      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background md:size-14">
                         {product.image ? (
                           <img
                             src={product.image}
                             alt={product.name}
+                            loading="lazy"
                             className="size-full object-contain p-1"
                           />
                         ) : (
@@ -78,55 +81,66 @@ const ProductTable = ({
                         )}
                       </div>
 
-                      <div className="min-w-0">
-                        <p className="font-medium">{product.name}</p>
+                      {/* Product Information */}
+                      <div className="min-w-0 space-y-1">
+                        <p
+                          title={product.name}
+                          className="max-w-40 truncate font-medium md:max-w-56"
+                        >
+                          {product.name}
+                        </p>
+
+                        <p
+                          title={product.description}
+                          className="max-w-40 truncate text-xs text-text-secondary md:max-w-56"
+                        >
+                          {product.description}
+                        </p>
 
                         <p className="text-xs text-text-secondary">
                           SKU: {product.sku || "-"}
                         </p>
 
                         {product.barcode && (
-                          <div className="mt-1 flex items-center gap-1 text-xs text-text-secondary">
-                            <ScanBarcode size={14} />
+                          <div className="flex min-w-0 items-center gap-1 text-xs text-text-secondary">
+                            <ScanBarcode size={14} className="shrink-0" />
 
-                            <span className="font-mono">{product.barcode}</span>
+                            <span
+                              title={product.barcode}
+                              className="max-w-36 truncate font-mono md:max-w-56"
+                            >
+                              {product.barcode}
+                            </span>
                           </div>
                         )}
-                      </div>
-
-                      <div>
-                        <p className="font-medium">{product.name}</p>
-
-                        <p className="max-w-48 truncate text-xs text-text-secondary">
-                          {product.description}
-                        </p>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-4 py-4">{category?.name ?? "-"}</td>
+                  <td className="px-3 py-3 md:px-4 md:py-4">
+                    {category?.name ?? "-"}
+                  </td>
 
-                  <td className="px-4 py-4 font-medium">
+                  <td className="px-3 py-3 md:px-4 md:py-4 font-medium">
                     {formatCurrency(product.price)} ฿
                   </td>
 
-                  <td className="px-4 py-4">{product.stock}</td>
-
-                  <td className="px-4 py-4">
+                  <td className="px-3 py-3 md:px-4 md:py-4">{product.stock}</td>
+                  <td className="px-3 py-3 md:px-4 md:py-4">
                     <StockStatus
                       product={product}
                       lowStockThreshold={lowStockThreshold}
                     />
                   </td>
 
-                  <td className="px-4 py-4">
-                    <div className="flex gap-2">
+                  <td className="px-3 py-3 md:px-4 md:py-4">
+                    <div className="flex items-center gap-1.5 md:gap-2">
                       <button
                         onClick={() => onAdjust(product)}
                         disabled={isPending}
                         title="ปรับ Stock"
                         aria-label="ปรับ Stock"
-                        className="flex size-9 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary disabled:opacity-50"
                       >
                         <PackagePlus size={17} />
                       </button>
@@ -136,7 +150,7 @@ const ProductTable = ({
                         disabled={isPending}
                         title="แก้ไขสินค้า"
                         aria-label="แก้ไขสินค้า"
-                        className="flex size-9 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:border-primary hover:text-primary disabled:opacity-50"
                       >
                         <Pencil size={17} />
                       </button>
@@ -148,7 +162,7 @@ const ProductTable = ({
                         aria-label={
                           product.isActive ? "ปิดการขาย" : "เปิดการขาย"
                         }
-                        className={`flex size-9 items-center justify-center rounded-lg border border-border ${
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-lg border border-border ${
                           product.isActive ? "text-green-600" : "text-gray-400"
                         }`}
                       >

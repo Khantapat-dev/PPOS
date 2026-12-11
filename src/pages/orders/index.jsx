@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ReceiptText } from "lucide-react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -17,6 +18,11 @@ import OrderFilter from "./components/orderFilter";
 import OrderTable from "./components/orderTable";
 import OrderDetail from "./components/orderDetail";
 
+import useMediaQuery from "../../hooks/useMediaQuery";
+
+import BottomSheet from "../../components/ui/bottomSheet";
+import FloatingButton from "../../components/ui/floatingButton";
+
 const EMPTY_ARRAY = [];
 const OrdersPage = () => {
   const { data: settings } = useSettings();
@@ -32,9 +38,29 @@ const OrdersPage = () => {
 
   const [selectedOrderId, setSelectedOrderId] = useState(null);
 
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+
   const [paymentOrder, setPaymentOrder] = useState(null);
 
   const [cancelTarget, setCancelTarget] = useState(null);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+
+    const handleResize = (event) => {
+      if (event.matches) {
+        setIsDetailOpen(false);
+      }
+    };
+
+    mediaQuery.addEventListener("change", handleResize);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleResize);
+    };
+  }, []);
 
   // Fetch Orders
   const { data, isLoading, isError, refetch } = useOrders();
@@ -101,12 +127,14 @@ const OrdersPage = () => {
   const handlePayment = (order) => {
     if (order.status !== "PENDING") return;
 
+    setIsDetailOpen(false);
     setPaymentOrder(order);
   };
 
   const handleCancel = (order) => {
     cancelMutation.reset();
 
+    setIsDetailOpen(false);
     setCancelTarget(order);
   };
 
@@ -126,20 +154,42 @@ const OrdersPage = () => {
     }
   };
 
+  const handleSelectOrder = (orderId) => {
+    setSelectedOrderId(orderId);
+
+    if (!isDesktop) {
+      setIsDetailOpen(true);
+    }
+  };
+
+  const handleCloseDetail = () => {
+    setIsDetailOpen(false);
+
+    if (isDesktop) {
+      setSelectedOrderId(null);
+    }
+  };
+
+  const handleFilterChange = (nextFilters) => {
+    setFilters(nextFilters);
+    setSelectedOrderId(null);
+    setIsDetailOpen(false);
+  };
+
   return (
     <div className="flex h-full min-h-0">
       {/* Orders Section */}
-      <section className="min-w-0 flex-1 overflow-y-auto p-5">
-        <div className="space-y-5">
+      <section className="min-w-0 flex-1 overflow-y-auto p-3 pb-24 md:p-5 md:pb-24 lg:pb-5">
+        <div className="space-y-4 md:space-y-5">
           <div>
-            <h1 className="text-2xl font-semibold">ประวัติการขาย</h1>
+            <h1 className="text-xl font-semibold md:text-2xl">ประวัติการขาย</h1>
 
             <p className="mt-1 text-sm text-text-secondary">
               จัดการและตรวจสอบรายการขายทั้งหมด
             </p>
           </div>
 
-          <OrderFilter filters={filters} onChange={setFilters} />
+          <OrderFilter filters={filters} onChange={handleFilterChange} />
 
           {isLoading ? (
             <div className="py-20 text-center text-text-secondary">
@@ -166,22 +216,57 @@ const OrdersPage = () => {
               <OrderTable
                 orders={filteredOrders}
                 selectedOrderId={selectedOrderId}
-                onSelect={setSelectedOrderId}
+                onSelect={handleSelectOrder}
               />
             </>
           )}
         </div>
       </section>
 
-      {/* Order Detail */}
-      <OrderDetail
-        order={selectedOrder}
-        onClose={() => setSelectedOrderId(null)}
-        onPayment={handlePayment}
-        onCancel={handleCancel}
-        onPrint={handlePrint}
-        isPending={cancelMutation.isPending}
-      />
+      {/* Desktop Order Detail */}
+      {isDesktop && (
+        <div className="h-full w-[32%] min-w-80 max-w-[440px] shrink-0 border-l border-border">
+          <OrderDetail
+            order={selectedOrder}
+            onClose={handleCloseDetail}
+            onPayment={handlePayment}
+            onCancel={handleCancel}
+            onPrint={handlePrint}
+            isPending={cancelMutation.isPending}
+          />
+        </div>
+      )}
+
+      {/* Mobile / Tablet Order Detail */}
+      {!isDesktop && selectedOrder && (
+        <>
+          {!isDetailOpen && (
+            <FloatingButton
+              icon={ReceiptText}
+              label="เปิดรายละเอียดรายการขาย"
+              onClick={() => setIsDetailOpen(true)}
+            />
+          )}
+
+          <BottomSheet
+            open={isDetailOpen}
+            title="รายละเอียดรายการ"
+            onClose={handleCloseDetail}
+          >
+            <div className="h-[70dvh]">
+              <OrderDetail
+                order={selectedOrder}
+                showHeader={false}
+                onClose={handleCloseDetail}
+                onPayment={handlePayment}
+                onCancel={handleCancel}
+                onPrint={handlePrint}
+                isPending={cancelMutation.isPending}
+              />
+            </div>
+          </BottomSheet>
+        </>
+      )}
 
       {/* Payment Modal */}
       <PaymentModal

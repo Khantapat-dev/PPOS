@@ -1,45 +1,14 @@
 import { NavLink } from "react-router-dom";
-import {
-  House,
-  ReceiptText,
-  ChartNoAxesCombined,
-  Layers,
-  Settings,
-} from "lucide-react";
-
-const menus = [
-  {
-    name: "Home",
-    path: "/",
-    icon: House,
-  },
-  {
-    name: "Orders",
-    path: "/orders",
-    icon: ReceiptText,
-  },
-  {
-    name: "Reports",
-    path: "/reports",
-    icon: ChartNoAxesCombined,
-  },
-  {
-    name: "Stock",
-    path: "/stock",
-    icon: Layers,
-  },
-  {
-    name: "Settings",
-    path: "/settings",
-    icon: Settings,
-  },
-];
+import { navigationMenus } from "../config/navigation";
 
 const Sidebar = () => {
   return (
-    <aside className="w-20 shrink-0 border-r border-border bg-white">
-      <nav className="flex flex-col gap-2 p-2 pt-4">
-        {menus.map((menu) => {
+    <aside className="hidden w-20 shrink-0 border-r border-border bg-white md:block">
+      <nav
+        aria-label="เมนูหลัก"
+        className="flex flex-col gap-2 p-2 pt-4"
+      >
+        {navigationMenus.map((menu) => {
           const Icon = menu.icon;
 
           return (

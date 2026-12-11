@@ -8,28 +8,23 @@ import {
   Tooltip,
 } from "recharts";
 
-import {
-  formatCurrency,
-} from "../../../utils/formatCurrency";
+import { formatCurrency } from "../../../utils/formatCurrency";
+import useMediaQuery from "../../../hooks/useMediaQuery";
 
 const SalesChart = ({ data = [] }) => {
+  const isMobile = useMediaQuery("(max-width: 767px)");
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-white p-5">
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold">
-          สรุปยอดขายรายวัน
-        </h2>
+    <div className="min-w-0 rounded-xl border border-border bg-white p-3 md:p-5">
+      <div className="mb-4 md:mb-6">
+        <h2 className="text-base font-semibold md:text-lg">สรุปยอดขายรายวัน</h2>
 
-        <p className="text-sm text-text-secondary">
+        <p className="text-xs text-text-secondary md:text-sm">
           ยอดขายสุทธิในช่วงวันที่ที่เลือก
         </p>
       </div>
 
-      <div className="h-[300px] w-full">
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-        >
+      <div className="h-[220px] min-w-0 w-full sm:h-[260px] lg:h-[300px]">
+        <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
             margin={{
@@ -48,36 +43,38 @@ const SalesChart = ({ data = [] }) => {
             <XAxis
               dataKey="date"
               tickFormatter={(value) =>
-                value.slice(8, 10) +
-                "/" +
-                value.slice(5, 7)
+                value.slice(8, 10) + "/" + value.slice(5, 7)
               }
               tick={{
-                fontSize: 12,
+                fontSize: isMobile ? 10 : 12,
                 fill: "#8C8C8C",
               }}
+              interval="preserveStartEnd"
+              minTickGap={isMobile ? 24 : 12}
               axisLine={false}
               tickLine={false}
             />
 
             <YAxis
-              width={65}
+              width={isMobile ? 42 : 65}
               tick={{
-                fontSize: 12,
+                fontSize: isMobile ? 10 : 12,
                 fill: "#8C8C8C",
               }}
               tickFormatter={(value) =>
-                value.toLocaleString()
+                isMobile
+                  ? new Intl.NumberFormat("en-US", {
+                      notation: "compact",
+                      maximumFractionDigits: 1,
+                    }).format(value)
+                  : value.toLocaleString()
               }
               axisLine={false}
               tickLine={false}
             />
 
             <Tooltip
-              formatter={(value) => [
-                `${formatCurrency(value)} ฿`,
-                "ยอดขาย",
-              ]}
+              formatter={(value) => [`${formatCurrency(value)} ฿`, "ยอดขาย"]}
               cursor={{
                 fill: "#FFF1F1",
               }}
@@ -91,7 +88,7 @@ const SalesChart = ({ data = [] }) => {
               dataKey="revenue"
               fill="#FF6B6B"
               radius={[5, 5, 0, 0]}
-              maxBarSize={42}
+              maxBarSize={isMobile ? 24 : 42}
             />
           </BarChart>
         </ResponsiveContainer>

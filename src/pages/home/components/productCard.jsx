@@ -11,39 +11,42 @@ const ProductCard = ({ product, onClick }) => {
       type="button"
       disabled={isOutOfStock}
       onClick={() => onClick?.(product)}
-      className="group relative flex min-h-40 flex-col rounded-lg border border-transparent bg-white p-4 text-left shadow-sm transition-all hover:border-primary hover:shadow-md active:scale-[0.98] disabled:opacity-50"
+      className="group relative grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-transparent bg-white p-3 text-left shadow-sm transition-all hover:border-primary hover:shadow-md active:scale-[0.98] disabled:opacity-50 lg:min-h-40 lg:grid-cols-[1fr_auto] lg:grid-rows-[1fr_auto] lg:p-4"
     >
-      {/* Product Information */}
-      <div>
-        <h3 className="font-semibold">
-          {product.name}
-        </h3>
-
-        <p className="mt-1 line-clamp-2 text-sm text-text-secondary">
-          {product.description}
-        </p>
-      </div>
-
-      {/* Price and Image */}
-      <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-        <p className="text-xl font-semibold text-primary">
-          {product.price.toLocaleString("th-TH")} ฿
-        </p>
-
+      {/* Product Image */}
+      <div className="flex aspect-square items-center justify-center lg:col-start-2 lg:row-start-2 lg:size-20">
         {!imageError && product.image ? (
           <img
             src={product.image}
             alt={product.name}
+            loading="lazy"
             onError={() => setImageError(true)}
-            className="size-20 object-contain transition-transform group-hover:scale-105"
+            className="h-full w-full object-contain transition-transform group-hover:scale-105"
           />
         ) : (
-          <div className="flex size-20 items-center justify-center rounded-lg bg-background text-gray-300">
+          <div className="flex h-full w-full items-center justify-center rounded-lg bg-background text-gray-300">
             <Package size={32} strokeWidth={1.5} />
           </div>
         )}
       </div>
 
+      {/* Product Information */}
+      <div className="min-w-0 lg:col-span-2 lg:row-start-1">
+        <h3 className="line-clamp-2 text-sm font-semibold lg:text-base">
+          {product.name}
+        </h3>
+
+        <p className="mt-1 line-clamp-2 text-xs text-text-secondary lg:text-sm">
+          {product.description}
+        </p>
+      </div>
+
+      {/* Price */}
+      <p className="self-end break-words text-lg font-semibold text-primary lg:col-start-1 lg:row-start-2 lg:text-xl">
+        {product.price.toLocaleString("th-TH")} ฿
+      </p>
+
+      {/* Out of Stock */}
       {isOutOfStock && (
         <span className="absolute right-2 top-2 rounded bg-red-50 px-2 py-1 text-xs text-danger">
           สินค้าหมด

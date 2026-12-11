@@ -38,7 +38,7 @@ const ReceiptSettings = ({
       description="กำหนดรูปแบบการพิมพ์ใบเสร็จ"
       icon={Printer}
     >
-      <div className="space-y-5">
+      <div className="space-y-4 md:space-y-5">
         <label className="block space-y-2">
           <span className="text-sm font-medium">
             ขนาดกระดาษ
@@ -59,11 +59,11 @@ const ReceiptSettings = ({
           </select>
         </label>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {options.map((option) => (
             <label
               key={option.key}
-              className="flex cursor-pointer items-center gap-3"
+              className="flex min-h-10 cursor-pointer items-center gap-3"
             >
               <input
                 type="checkbox"
@@ -74,7 +74,7 @@ const ReceiptSettings = ({
                     e.target.checked,
                   )
                 }
-                className="size-4 accent-primary"
+                className="size-4 shrink-0 accent-primary"
               />
 
               <span className="text-sm">

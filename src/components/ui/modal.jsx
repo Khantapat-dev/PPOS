@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 const Modal = ({
@@ -9,20 +10,30 @@ const Modal = ({
   closable = true,
 }) => {
   const dialogRef = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
+
+    if (!dialog) return;
 
     if (open && !dialog.open) {
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
     }
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
   }, [open]);
 
-  return (
+  return createPortal(
     <dialog
       ref={dialogRef}
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
 
@@ -30,33 +41,37 @@ const Modal = ({
           onClose();
         }
       }}
-      aria-labelledby="modal-title"
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-0 text-text-primary shadow-xl backdrop:bg-black/40"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-hidden rounded-xl bg-white p-0 text-text-primary shadow-xl backdrop:bg-black/40 sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:rounded-2xl"
     >
-      <div className="flex items-center justify-between border-b border-border px-6 py-4">
-        <h2
-          id="modal-title"
-          className="text-lg font-semibold"
-        >
-          {title}
-        </h2>
-
-        {closable && (
-          <button
-            type="button"
-            aria-label="ปิด"
-            onClick={onClose}
-            className="text-text-secondary hover:text-primary"
+      <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 flex-col sm:max-h-[90dvh]">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+          <h2
+            id={titleId}
+            className="min-w-0 break-words text-base font-semibold sm:text-lg"
           >
-            <X size={22} />
-          </button>
-        )}
-      </div>
+            {title}
+          </h2>
 
-      <div className="p-6">
-        {children}
+          {closable && (
+            <button
+              type="button"
+              aria-label="ปิด"
+              onClick={onClose}
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-background hover:text-primary"
+            >
+              <X size={22} />
+            </button>
+          )}
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          {children}
+        </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 };
 

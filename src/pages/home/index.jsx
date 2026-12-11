@@ -1,11 +1,6 @@
-import {
-  useMemo,
-  useState,
-  useCallback,
-  useEffect,
-} from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 
-import { X } from "lucide-react";
+import { X, ShoppingCart } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useProducts } from "../../hooks/useProducts";
@@ -21,6 +16,10 @@ import ProductGrid from "./components/productGrid";
 import CartPanel from "./components/cartPanel";
 import PaymentModal from "./components/paymentModal";
 import SaveOrderModal from "./components/saveOrderModal";
+import useMediaQuery from "../../hooks/useMediaQuery";
+
+import BottomSheet from "../../components/ui/bottomSheet";
+import FloatingButton from "../../components/ui/floatingButton";
 
 const EMPTY_ARRAY = [];
 
@@ -33,10 +32,16 @@ const HomePage = () => {
   const [isSaveOrderOpen, setIsSaveOrderOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [scanFeedback, setScanFeedback] = useState(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   // Cart Store
   const addToCart = useCartStore((state) => state.addToCart);
+
   const clearCart = useCartStore((state) => state.clearCart);
+
+  const totalQuantity = useCartStore((state) => state.getTotalQuantity());
 
   // Queries
   const {
@@ -58,6 +63,22 @@ const HomePage = () => {
 
   const isLoading = isLoadingProducts || isLoadingCategories;
   const isError = isErrorProducts || isErrorCategories;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+
+    const handleResize = (event) => {
+      if (event.matches) {
+        setIsCartOpen(false);
+      }
+    };
+
+    mediaQuery.addEventListener("change", handleResize);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleResize);
+    };
+  }, []);
 
   // Save Order Mutation
   const saveOrderMutation = useMutation({
@@ -177,8 +198,7 @@ const HomePage = () => {
       );
 
       const matchesCategory =
-        selectedCategory === "all" ||
-        product.categoryId === selectedCategory;
+        selectedCategory === "all" || product.categoryId === selectedCategory;
 
       return product.isActive && matchesSearch && matchesCategory;
     });
@@ -212,6 +232,7 @@ const HomePage = () => {
 
     saveOrderMutation.reset();
 
+    setIsCartOpen(false);
     setIsSaveOrderOpen(true);
   };
 
@@ -223,6 +244,7 @@ const HomePage = () => {
 
     if (!items.length) return;
 
+    setIsCartOpen(false);
     setIsPaymentOpen(true);
   };
 
@@ -260,7 +282,7 @@ const HomePage = () => {
   return (
     <div className="flex h-full min-h-0">
       {/* Product Section */}
-      <section className="min-w-0 flex-1 overflow-y-auto p-4">
+      <section className="min-w-0 flex-1 overflow-y-auto p-3 pb-24 md:p-4 md:pb-24 lg:pb-4">
         <div className="flex flex-col gap-4">
           <ProductSearch
             value={search}
@@ -302,9 +324,7 @@ const HomePage = () => {
             </div>
           ) : isError ? (
             <div className="flex flex-col items-center gap-3 py-20">
-              <p className="text-danger">
-                ไม่สามารถโหลดข้อมูลสินค้าได้
-              </p>
+              <p className="text-danger">ไม่สามารถโหลดข้อมูลสินค้าได้</p>
 
               <button
                 type="button"
@@ -323,11 +343,38 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Cart Section */}
-        <CartPanel
-          onSaveOrder={handleSaveOrder}
-          onPayment={handlePayment}
-        />
+      {/* Desktop Cart */}
+      {isDesktop && (
+        <div className="h-full w-[32%] min-w-80 max-w-[440px] shrink-0 border-l border-border">
+          <CartPanel onSaveOrder={handleSaveOrder} onPayment={handlePayment} />
+        </div>
+      )}
+
+      {/* Mobile / Tablet Cart */}
+      {!isDesktop && (
+        <>
+          <FloatingButton
+            icon={ShoppingCart}
+            count={totalQuantity}
+            label={`เปิดตะกร้าสินค้า ${totalQuantity} ชิ้น`}
+            onClick={() => setIsCartOpen(true)}
+          />
+
+          <BottomSheet
+            open={isCartOpen}
+            title="รายการสินค้า"
+            onClose={() => setIsCartOpen(false)}
+          >
+            <div className="h-[70dvh]">
+              <CartPanel
+                showHeader={false}
+                onSaveOrder={handleSaveOrder}
+                onPayment={handlePayment}
+              />
+            </div>
+          </BottomSheet>
+        </>
+      )}
 
       <PaymentModal
         open={isPaymentOpen}

@@ -1,14 +1,6 @@
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
-import {
-  formatCurrency,
-} from "../../../utils/formatCurrency";
+import { formatCurrency } from "../../../utils/formatCurrency";
 
 const COLORS = {
   CASH: "#FF6B6B",
@@ -16,65 +8,45 @@ const COLORS = {
 };
 
 const PaymentChart = ({ data = [] }) => {
-  const totalRevenue = data.reduce(
-    (sum, item) => sum + item.revenue,
-    0
-  );
+  const totalRevenue = data.reduce((sum, item) => sum + item.revenue, 0);
 
-  const totalOrders = data.reduce(
-    (sum, item) => sum + item.orders,
-    0
-  );
+  const totalOrders = data.reduce((sum, item) => sum + item.orders, 0);
 
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-white p-5">
-      <h2 className="text-lg font-semibold">
-        ช่องทางการชำระเงิน
-      </h2>
+    <div className="min-w-0 rounded-xl border border-border bg-white p-3 md:p-5">
+      <h2 className="text-lg font-semibold">ช่องทางการชำระเงิน</h2>
 
-      <p className="text-sm text-text-secondary">
-        สัดส่วนตามยอดขาย
-      </p>
+      <p className="text-sm text-text-secondary">สัดส่วนตามยอดขาย</p>
 
-      <div className="relative h-[240px]">
+      <div className="relative h-[200px] w-full md:h-[240px]">
         {totalRevenue > 0 ? (
           <>
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-            >
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={data}
                   dataKey="revenue"
                   nameKey="name"
-                  innerRadius={65}
-                  outerRadius={90}
+                  innerRadius="60%"
+                  outerRadius="85%"
                   stroke="none"
                   paddingAngle={3}
                 >
                   {data.map((item) => (
-                    <Cell
-                      key={item.method}
-                      fill={COLORS[item.method]}
-                    />
+                    <Cell key={item.method} fill={COLORS[item.method]} />
                   ))}
                 </Pie>
 
-                <Tooltip
-                  formatter={(value) =>
-                    `${formatCurrency(value)} ฿`
-                  }
-                />
+                <Tooltip formatter={(value) => `${formatCurrency(value)} ฿`} />
               </PieChart>
             </ResponsiveContainer>
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-3xl font-semibold">
-                {totalOrders}
+              <span className="text-2xl font-semibold tabular-nums md:text-3xl">
+                {totalOrders.toLocaleString()}
               </span>
 
-              <span className="text-sm text-text-secondary">
+              <span className="text-xs text-text-secondary md:text-sm">
                 รายการ
               </span>
             </div>
@@ -95,24 +67,21 @@ const PaymentChart = ({ data = [] }) => {
           return (
             <div
               key={item.method}
-              className="flex items-center justify-between gap-2"
+              className="flex min-w-0 items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="size-3 rounded-full"
+                  className="size-3 shrink-0 rounded-full"
                   style={{
-                    backgroundColor:
-                      COLORS[item.method],
+                    backgroundColor: COLORS[item.method],
                   }}
                 />
 
-                <span className="text-sm">
-                  {item.name}
-                </span>
+                <span className="text-sm">{item.name}</span>
               </div>
 
-              <div className="text-right">
-                <p className="text-sm font-medium">
+              <div className="min-w-0 text-right">
+                <p className="break-words text-xs font-medium tabular-nums md:text-sm">
                   {formatCurrency(item.revenue)} ฿
                 </p>
 

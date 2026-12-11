@@ -13,11 +13,12 @@ const StockFilter = ({
   };
 
   const inputClass =
-    "h-11 rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary";
+    "h-11 w-full min-w-0 rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary";
 
   return (
-    <div className="flex flex-wrap gap-3">
-      <div className="relative min-w-52 flex-1">
+    <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3">
+      {/* Search */}
+      <div className="relative col-span-2 min-w-0 md:min-w-52 md:flex-1">
         <Search
           size={18}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
@@ -28,23 +29,22 @@ const StockFilter = ({
           onChange={(e) =>
             handleChange("search", e.target.value)
           }
-          placeholder="ค้นหาสินค้า..."
+          placeholder="ค้นหาสินค้า / SKU / Barcode"
           aria-label="ค้นหาสินค้า"
-          className={`${inputClass} w-full pl-10`}
+          className={`${inputClass} pl-10`}
         />
       </div>
 
+      {/* Category */}
       <select
         value={filters.categoryId}
         aria-label="หมวดหมู่"
         onChange={(e) =>
           handleChange("categoryId", e.target.value)
         }
-        className={inputClass}
+        className={`${inputClass} md:w-auto`}
       >
-        <option value="all">
-          ทุกหมวดหมู่
-        </option>
+        <option value="all">ทุกหมวดหมู่</option>
 
         {categories.map((category) => (
           <option
@@ -56,13 +56,14 @@ const StockFilter = ({
         ))}
       </select>
 
+      {/* Stock Status */}
       <select
         value={filters.status}
         aria-label="สถานะสินค้า"
         onChange={(e) =>
           handleChange("status", e.target.value)
         }
-        className={inputClass}
+        className={`${inputClass} md:w-auto`}
       >
         <option value="all">ทุกสถานะ</option>
         <option value="IN_STOCK">พร้อมขาย</option>

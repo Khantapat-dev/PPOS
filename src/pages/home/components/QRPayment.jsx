@@ -10,24 +10,27 @@ const QRPayment = ({ total }) => {
   });
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex min-w-0 flex-col items-center gap-3 sm:gap-4">
       <div className="w-full rounded-xl bg-blue-950 py-3 text-center font-semibold text-white">
         QR PAYMENT
       </div>
 
-      <div className="rounded-xl border border-border bg-white p-5">
+      <div className="w-full max-w-[240px] rounded-xl border border-border bg-white p-3 sm:p-5">
         <QRCode
           value={qrValue}
-          size={180}
+          size={256}
+          style={{
+            height: "auto",
+            maxWidth: "100%",
+            width: "100%",
+          }}
         />
       </div>
 
       <div className="text-center">
-        <p className="text-sm text-text-secondary">
-          ยอดชำระเงิน
-        </p>
+        <p className="text-sm text-text-secondary">ยอดชำระเงิน</p>
 
-        <p className="text-3xl font-semibold text-primary">
+        <p className="break-words text-2xl font-semibold tabular-nums text-primary sm:text-3xl">
           {formatCurrency(total)} ฿
         </p>
       </div>
