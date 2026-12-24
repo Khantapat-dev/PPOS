@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Merchant {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique @db.VarChar(50)
+  name         String   @db.VarChar(150)
+  passwordHash String   @map("password_hash")
+  phone        String?  @db.VarChar(20)
+  address      String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  users            User[]
+  roles            Role[]
+  loginChallenges  MerchantLoginChallenge[] // Legacy history only
+  merchantSessions MerchantSession[]
+  categories       Category[]
+  products         Product[]
+  orders           Order[]
+  settings         MerchantSetting?
+
+  @@map("merchants")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  merchantId  String   @map("merchant_id") @db.Uuid
+  name        String   @db.VarChar(50)
+  permissions Json     @default("[]")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  users User[]
+
+  @@unique([merchantId, name])
+  @@unique([merchantId, id])
+  @@map("roles")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  merchantId   String   @map("merchant_id") @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  email        String   @db.VarChar(254)
+  passwordHash String   @map("password_hash")
+  displayName  String?  @map("display_name") @db.VarChar(150)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  role     Role     @relation(fields: [merchantId, roleId], references: [merchantId, id], onDelete: Restrict)
+
+  sessions  Session[]
+  orders    Order[]
+  movements StockMovement[]
+
+  @@unique([merchantId, email])
+  @@unique([merchantId, id])
+  @@index([merchantId, roleId])
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @default(uuid()) @db.Uuid
+  merchantId        String    @map("merchant_id") @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  merchantSessionId String?   @map("merchant_session_id") @db.Uuid
+  expiresAt         DateTime  @map("expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  user            User             @relation(fields: [merchantId, userId], references: [merchantId, id], onDelete: Restrict)
+  merchantSession MerchantSession? @relation(fields: [merchantId, merchantSessionId], references: [merchantId, id], onDelete: Restrict)
+
+  @@index([merchantId, merchantSessionId])
+  @@index([merchantId, userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// Historical pre-v2.1 login challenges. New logins never use this table.
+model MerchantLoginChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  merchantId String    @map("merchant_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([merchantId])
+  @@index([expiresAt])
+  @@map("merchant_login_challenges")
+}
+
+// A merchant login establishes a POS context on one terminal / browser session.
+model MerchantSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  merchantId String    @map("merchant_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  merchant Merchant  @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  sessions Session[]
+
+  @@unique([merchantId, id])
+  @@index([merchantId, expiresAt])
+  @@index([expiresAt])
+  @@map("merchant_sessions")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  QR
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+  SALE
+}
+
+model Category {
+  id         String   @id @default(uuid()) @db.Uuid
+  merchantId String   @map("merchant_id") @db.Uuid
+  name       String   @db.VarChar(100)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  merchant Merchant  @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  products Product[]
+
+  @@unique([merchantId, id])
+  @@unique([merchantId, name])
+  @@map("categories")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  merchantId  String   @map("merchant_id") @db.Uuid
+  categoryId  String   @map("category_id") @db.Uuid
+  name        String   @db.VarChar(150)
+  description String   @default("")
+  sku         String?  @db.VarChar(100)
+  barcode     String?  @db.VarChar(100)
+  image       String   @default("")
+  priceCents  Int      @map("price_cents")
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  merchant  Merchant        @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  category  Category        @relation(fields: [merchantId, categoryId], references: [merchantId, id], onDelete: Restrict)
+  items     OrderItem[]
+  movements StockMovement[]
+
+  @@unique([merchantId, id])
+  @@unique([merchantId, sku])
+  @@unique([merchantId, barcode])
+  @@index([merchantId, categoryId])
+  @@index([merchantId, isActive])
+  @@map("products")
+}
+
+model Order {
+  id            String      @id @default(uuid()) @db.Uuid
+  merchantId    String      @map("merchant_id") @db.Uuid
+  userId        String      @map("user_id") @db.Uuid
+  orderNo       String      @map("order_no") @db.VarChar(50)
+  cashier       String
+  status        OrderStatus @default(PENDING)
+  subtotalCents Int         @map("subtotal_cents")
+  discountCents Int         @default(0) @map("discount_cents")
+  totalCents    Int         @map("total_cents")
+  note          String      @default("")
+  customerName  String?     @map("customer_name") @db.VarChar(150)
+  customerPhone String?     @map("customer_phone") @db.VarChar(30)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  paidAt        DateTime?   @map("paid_at")
+  cancelledAt   DateTime?   @map("cancelled_at")
+
+  merchant  Merchant        @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  user      User            @relation(fields: [merchantId, userId], references: [merchantId, id], onDelete: Restrict)
+  items     OrderItem[]
+  payment   Payment?
+  movements StockMovement[]
+
+  requestId   String? @map("request_id") @db.Uuid
+  requestHash String? @map("request_hash")
+
+  @@unique([merchantId, requestId])
+  @@unique([merchantId, id])
+  @@unique([merchantId, orderNo])
+  @@index([merchantId, status, paidAt])
+  @@index([merchantId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  merchantId String  @map("merchant_id") @db.Uuid
+  orderId    String  @map("order_id") @db.Uuid
+  productId  String  @map("product_id") @db.Uuid
+  name       String
+  sku        String?
+  barcode    String?
+  priceCents Int     @map("price_cents")
+  quantity   Int
+  totalCents Int     @map("total_cents")
+
+  order   Order   @relation(fields: [merchantId, orderId], references: [merchantId, id], onDelete: Restrict)
+  product Product @relation(fields: [merchantId, productId], references: [merchantId, id], onDelete: Restrict)
+
+  @@unique([merchantId, orderId, productId])
+  @@index([merchantId, productId])
+  @@map("order_items")
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  merchantId    String        @map("merchant_id") @db.Uuid
+  orderId       String        @map("order_id") @db.Uuid
+  method        PaymentMethod
+  amountCents   Int           @map("amount_cents")
+  receivedCents Int           @map("received_cents")
+  changeCents   Int           @map("change_cents")
+  paidAt        DateTime      @map("paid_at")
+
+  order Order @relation(fields: [merchantId, orderId], references: [merchantId, id], onDelete: Restrict)
+
+  @@unique([merchantId, orderId])
+  @@map("payments")
+}
+
+model StockMovement {
+  id          String            @id @default(uuid()) @db.Uuid
+  merchantId  String            @map("merchant_id") @db.Uuid
+  productId   String            @map("product_id") @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  orderId     String?           @map("order_id") @db.Uuid
+  type        StockMovementType
+  beforeStock Int               @map("before_stock")
+  afterStock  Int               @map("after_stock")
+  quantity    Int
+  reason      String
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  product Product @relation(fields: [merchantId, productId], references: [merchantId, id], onDelete: Restrict)
+  user    User    @relation(fields: [merchantId, userId], references: [merchantId, id], onDelete: Restrict)
+  order   Order?  @relation(fields: [merchantId, orderId], references: [merchantId, id], onDelete: Restrict)
+
+  @@index([merchantId, productId, createdAt])
+  @@index([merchantId, userId])
+  @@index([merchantId, orderId])
+  @@map("stock_movements")
+}
+
+model MerchantSetting {
+  merchantId String   @id @map("merchant_id") @db.Uuid
+  data       Json     @default("{}")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@map("merchant_settings")
+}

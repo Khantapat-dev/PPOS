@@ -22,3 +22,34 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Dependencies
+node_modules/
+
+# Build and cache
+dist/
+.vite/
+coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Operating system
+.DS_Store
+
+# Database backups
+*.dump
+*.sql.bak
+ppos-backup*.sql
+
+# Private keys
+*.pem
+*.key
+
+# Local AI development tools
+.agents/
+.claude/
+.windsurf/
+skills-lock.json

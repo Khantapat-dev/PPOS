@@ -1,0 +1,46 @@
+{
+  "name": "ppos-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Multi-merchant POS REST API",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "test:merchant-sessions": "node scripts/test-merchant-sessions.js",
+    "test:pos": "node scripts/test-pos.js",
+    "test:auth": "node scripts/test-auth.js && node scripts/test-user-auth.js && node scripts/test-permissions.js && node scripts/test-me.js && node scripts/test-sessions.js && node scripts/test-session-validation.js && node scripts/test-logout.js && node scripts/test-merchant-sessions.js",
+    "db:generate": "prisma generate --config prisma7.config.ts",
+    "db:validate": "prisma validate --config prisma7.config.ts",
+    "db:migrate": "prisma migrate dev --config prisma7.config.ts",
+    "db:deploy": "prisma migrate deploy --config prisma7.config.ts",
+    "db:seed": "node prisma/seed.js",
+    "merchant:create": "node scripts/create-merchant.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.12.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "prisma": "^7.10.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
