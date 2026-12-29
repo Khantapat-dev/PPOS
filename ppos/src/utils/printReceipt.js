@@ -72,6 +72,7 @@ const printReceipt = (order, settings) => {
     <html lang="th">
       <head>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
         <title>
           Receipt ${escapeHtml(order.orderNo)}
@@ -148,10 +149,48 @@ const printReceipt = (order, settings) => {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
           }
+
+          .print-actions {
+            margin: 12px 0 20px;
+          }
+
+          .print-button {
+            width: 100%;
+            min-height: 44px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #111827;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+          }
+
+          @media screen {
+            body {
+              max-width: 100%;
+            }
+          }
+
+          @media print {
+            .print-actions {
+              display: none !important;
+            }
+          }
         </style>
       </head>
 
       <body>
+        <div class="print-actions">
+          <button
+            id="print-receipt-button"
+            type="button"
+            class="print-button"
+          >
+            พิมพ์ใบเสร็จ
+          </button>
+        </div>
         <header class="center">
           <h1>${escapeHtml(store.name)}</h1>
 
@@ -256,16 +295,30 @@ const printReceipt = (order, settings) => {
     </html>
   `;
 
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
 
-  printWindow.addEventListener("afterprint", () => printWindow.close(), {
-    once: true,
-  });
+    const printButton = printWindow.document.getElementById(
+      "print-receipt-button",
+    );
 
-  printWindow.focus();
-  printWindow.print();
+    const handlePrint = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+
+    printButton?.addEventListener("click", handlePrint);
+
+    const isMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      window.matchMedia("(pointer: coarse)").matches ||
+      (navigator.platform === "MacIntel" &&
+        navigator.maxTouchPoints > 1);
+
+    if (!isMobile) {
+      handlePrint();
+    }
 };
 
 export { printReceipt };
