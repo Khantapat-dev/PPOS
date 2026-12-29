@@ -41,9 +41,9 @@ const Modal = ({
           onClose();
         }
       }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-hidden rounded-xl bg-white p-0 text-text-primary shadow-xl backdrop:bg-black/40 sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:rounded-2xl"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-visible rounded-xl bg-white p-0 text-text-primary shadow-xl backdrop:bg-black/40 sm:max-h-[90dvh] sm:w-[calc(100%-2rem)] sm:rounded-2xl"
     >
-      <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 flex-col sm:max-h-[90dvh]">
+      <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 flex-col overflow-hidden rounded-xl sm:max-h-[90dvh] sm:rounded-2xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
           <h2

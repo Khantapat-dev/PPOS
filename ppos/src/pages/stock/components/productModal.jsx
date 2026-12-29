@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { Package, ScanBarcode, ImagePlus, Trash2 } from "lucide-react";
 
 import Modal from "../../../components/ui/modal";
+import Select from "../../../components/ui/select";
 
 const ProductModal = ({
   product,
@@ -324,24 +325,25 @@ const ProductModal = ({
             </p>
           )}
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">หมวดหมู่ *</span>
+          <div className="space-y-1">
+            <label htmlFor="product-category" className="text-sm font-medium">
+              หมวดหมู่ *
+            </label>
 
-            <select
+            <Select
+              id="product-category"
               required
+              searchable
+              disabled={isPending}
               value={form.categoryId}
-              onChange={(e) => handleChange("categoryId", e.target.value)}
-              className={inputClass}
-            >
-              <option value="">เลือกหมวดหมู่</option>
-
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              placeholder="เลือกหมวดหมู่"
+              options={categories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
+              onChange={(value) => handleChange("categoryId", value)}
+            />
+          </div>
 
           <label className="flex min-h-10 cursor-pointer items-center gap-3">
             <input
