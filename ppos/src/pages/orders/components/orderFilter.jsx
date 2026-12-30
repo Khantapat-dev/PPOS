@@ -1,4 +1,5 @@
 import { Search, RotateCcw } from "lucide-react";
+import Select from "../../../components/ui/select";
 
 const OrderFilter = ({ filters, onChange }) => {
   const handleChange = (key, value) => {
@@ -18,7 +19,7 @@ const OrderFilter = ({ filters, onChange }) => {
   };
 
   const inputClass =
-    "h-10 w-full min-w-0 rounded-lg border border-border bg-white px-2 text-sm outline-none focus:border-primary md:px-3";
+    "h-11 w-full min-w-0 rounded-lg border border-border bg-white px-2 text-sm outline-none focus:border-primary md:px-3";
 
   return (
     <div className="relative w-full md:max-w-md">
@@ -80,23 +81,23 @@ const OrderFilter = ({ filters, onChange }) => {
               สถานะ
             </label>
 
-            <select
+            <Select
               id="order-status"
               value={filters.status}
-              onChange={(e) => handleChange("status", e.target.value)}
-              className={inputClass}
-            >
-              <option value="all">ทุกสถานะ</option>
-              <option value="PENDING">รอชำระเงิน</option>
-              <option value="PAID">สำเร็จ</option>
-              <option value="CANCELLED">ยกเลิก</option>
-            </select>
+              options={[
+                { value: "all", label: "ทุกสถานะ" },
+                { value: "PENDING", label: "รอชำระเงิน" },
+                { value: "PAID", label: "สำเร็จ" },
+                { value: "CANCELLED", label: "ยกเลิก" },
+              ]}
+              onChange={(value) => handleChange("status", value)}
+            />
           </div>
 
           <button
             type="button"
             onClick={handleReset}
-            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-text-secondary hover:text-primary"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-text-secondary hover:text-primary"
             aria-label="ล้างตัวกรอง"
             title="ล้างตัวกรอง"
           >

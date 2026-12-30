@@ -1,9 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 
-import { Package, ScanBarcode, ImagePlus, Trash2 } from "lucide-react";
+import { Package, ScanBarcode, ImagePlus, Trash2, Plus } from "lucide-react";
 
 import Modal from "../../../components/ui/modal";
 import Select from "../../../components/ui/select";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { createCategory } from "../../../controllers/categoryController";
+
+import useAuthStore from "../../../stores/authStore";
 
 const ProductModal = ({
   product,
@@ -13,6 +19,7 @@ const ProductModal = ({
   isPending,
   error,
   canToggle = false,
+  canCreateCategory = false,
 }) => {
   const isEdit = Boolean(product);
   const barcodeRef = useRef(null);
@@ -36,6 +43,65 @@ const ProductModal = ({
   const objectUrl = selectedImage?.url;
 
   const previewUrl = objectUrl ?? form.image;
+
+  const queryClient = useQueryClient();
+
+  const sessionId = useAuthStore((state) => state.userSession?.id);
+
+  const [isCategoryFormOpen, setIsCategoryFormOpen] = useState(false);
+
+  const [categoryName, setCategoryName] = useState("");
+
+  const showCategoryForm = canCreateCategory && isCategoryFormOpen;
+
+  const categoryMutation = useMutation({
+    mutationFn: ({ name, sessionId }) => {
+      if (!sessionId || useAuthStore.getState().userSession?.id !== sessionId) {
+        throw new Error("Session มีการเปลี่ยนแปลง");
+      }
+
+      return createCategory({ name });
+    },
+
+    onSuccess: async (category, { sessionId }) => {
+      if (useAuthStore.getState().userSession?.id !== sessionId) {
+        return;
+      }
+
+      const queryKey = ["categories", sessionId];
+
+      await queryClient.cancelQueries({
+        queryKey,
+        exact: true,
+      });
+
+      if (useAuthStore.getState().userSession?.id !== sessionId) {
+        return;
+      }
+
+      queryClient.setQueryData(queryKey, (previous = []) => {
+        if (previous.some((item) => item.id === category.id)) {
+          return previous;
+        }
+
+        return [...previous, category];
+      });
+
+      // เลือกหมวดหมู่ที่เพิ่งสร้าง
+      setForm((previous) => ({
+        ...previous,
+        categoryId: category.id,
+      }));
+
+      setCategoryName("");
+      setIsCategoryFormOpen(false);
+
+      return queryClient.invalidateQueries({
+        queryKey,
+        exact: true,
+      });
+    },
+  });
 
   useEffect(() => {
     return () => {
@@ -101,7 +167,9 @@ const ProductModal = ({
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (isPending) return;
+    if (isBusy || showCategoryForm || !form.categoryId) {
+      return;
+    }
 
     const imageFile = selectedImage?.file ?? null;
 
@@ -129,6 +197,34 @@ const ProductModal = ({
     onSubmit(body, imageFile);
   };
 
+  const handleCreateCategory = () => {
+    if (
+      !canCreateCategory ||
+      !sessionId ||
+      !categoryName.trim() ||
+      isPending ||
+      categoryMutation.isPending
+    ) {
+      return;
+    }
+
+    categoryMutation.mutate({
+      name: categoryName.trim(),
+      sessionId,
+    });
+  };
+
+  const handleCancelCategory = () => {
+    if (categoryMutation.isPending) return;
+
+    setCategoryName("");
+    setIsCategoryFormOpen(false);
+
+    categoryMutation.reset();
+  };
+
+  const isBusy = isPending || categoryMutation.isPending;
+
   const inputClass =
     "h-11 w-full min-w-0 rounded-lg border border-border px-3 text-base outline-none focus:border-primary sm:text-sm";
 
@@ -137,13 +233,10 @@ const ProductModal = ({
       open
       title={isEdit ? "แก้ไขสินค้า" : "เพิ่มสินค้าใหม่"}
       onClose={onClose}
-      closable={!isPending}
+      closable={!isBusy}
     >
       <form onSubmit={handleSubmit} className="min-w-0 space-y-3 sm:space-y-4">
-        <fieldset
-          disabled={isPending}
-          className="min-w-0 space-y-3 sm:space-y-4"
-        >
+        <fieldset disabled={isBusy} className="min-w-0 space-y-3 sm:space-y-4">
           {/* Product Image */}
           <div className="space-y-3">
             <span className="text-sm font-medium">รูปสินค้า</span>
@@ -325,16 +418,34 @@ const ProductModal = ({
             </p>
           )}
 
-          <div className="space-y-1">
-            <label htmlFor="product-category" className="text-sm font-medium">
-              หมวดหมู่ *
-            </label>
+          {/* Category */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="product-category" className="text-sm font-medium">
+                หมวดหมู่ *
+              </label>
+
+              {canCreateCategory && !showCategoryForm && (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => {
+                    categoryMutation.reset();
+                    setIsCategoryFormOpen(true);
+                  }}
+                  className="flex items-center gap-1 text-sm font-medium text-primary hover:text-primary-hover disabled:opacity-50"
+                >
+                  <Plus size={16} />
+                  เพิ่มหมวดหมู่
+                </button>
+              )}
+            </div>
 
             <Select
               id="product-category"
               required
               searchable
-              disabled={isPending}
+              disabled={isBusy}
               value={form.categoryId}
               placeholder="เลือกหมวดหมู่"
               options={categories.map((category) => ({
@@ -343,6 +454,69 @@ const ProductModal = ({
               }))}
               onChange={(value) => handleChange("categoryId", value)}
             />
+
+            {categories.length === 0 && !showCategoryForm && (
+              <p className="text-xs text-text-secondary">
+                {canCreateCategory
+                  ? "ยังไม่มีหมวดหมู่ กรุณาเพิ่มหมวดหมู่ก่อนบันทึกสินค้า"
+                  : "ยังไม่มีหมวดหมู่ กรุณาติดต่อผู้ดูแลระบบ"}
+              </p>
+            )}
+
+            {/* Create Category */}
+            {showCategoryForm && (
+              <div className="space-y-3 rounded-xl border border-border bg-background p-3">
+                <label className="block space-y-2">
+                  <span className="text-sm font-medium">ชื่อหมวดหมู่ใหม่</span>
+
+                  <input
+                    value={categoryName}
+                    disabled={isBusy}
+                    placeholder="เช่น เครื่องดื่ม"
+                    onChange={(event) => setCategoryName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+
+                        if (!event.nativeEvent.isComposing) {
+                          handleCreateCategory();
+                        }
+                      }
+                    }}
+                    className={inputClass}
+                  />
+                </label>
+
+                {categoryMutation.isError && (
+                  <p className="text-sm text-danger">
+                    {categoryMutation.error.response?.data?.message ??
+                      categoryMutation.error.message}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleCancelCategory}
+                    className="h-10 rounded-lg border border-border bg-white px-4 text-sm"
+                  >
+                    ยกเลิก
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isBusy || !categoryName.trim()}
+                    onClick={handleCreateCategory}
+                    className="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50"
+                  >
+                    {categoryMutation.isPending
+                      ? "กำลังบันทึก..."
+                      : "บันทึกหมวดหมู่"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <label className="flex min-h-10 cursor-pointer items-center gap-3">
@@ -375,7 +549,7 @@ const ProductModal = ({
 
             <button
               type="submit"
-              disabled={isPending}
+              disabled={isBusy || showCategoryForm || !form.categoryId}
               className="h-11 rounded-lg bg-primary font-medium text-white disabled:opacity-50"
             >
               {isPending ? "กำลังบันทึกสินค้า..." : "บันทึกสินค้า"}

@@ -48,6 +48,8 @@ const StockPage = () => {
   const canToggle = hasPermission(PERMISSIONS.STOCK_TOGGLE);
 
   const canViewCategories = hasPermission(PERMISSIONS.CATEGORIES_VIEW);
+  const canCreateCategory =
+    canViewCategories && hasPermission(PERMISSIONS.CATEGORIES_CREATE);
   const settingsQuery = useSettings();
 
   const visibleTabs = tabs.filter(
@@ -387,6 +389,7 @@ const StockPage = () => {
             });
           }}
           canToggle={canToggle}
+          canCreateCategory={canCreateCategory}
         />
       )}
 

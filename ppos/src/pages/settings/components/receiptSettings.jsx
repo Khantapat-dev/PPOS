@@ -1,6 +1,7 @@
 import { Printer } from "lucide-react";
 
 import SettingSection from "./settingSection";
+import Select from "../../../components/ui/select";
 
 const ReceiptSettings = ({ value, onChange }) => {
   const handleChange = (key, newValue) => {
@@ -23,10 +24,6 @@ const ReceiptSettings = ({ value, onChange }) => {
       key: "showStorePhone",
       label: "แสดงเบอร์โทรศัพท์",
     },
-    // {
-    //   key: "showTaxId",
-    //   label: "แสดงเลขประจำตัวผู้เสียภาษี",
-    // },
   ];
 
   return (
@@ -36,19 +33,24 @@ const ReceiptSettings = ({ value, onChange }) => {
       icon={Printer}
     >
       <div className="space-y-4 md:space-y-5">
-        <label className="block space-y-2">
-          <span className="text-sm font-medium">ขนาดกระดาษ</span>
+        {/* Paper Size */}
+        <div className="space-y-2">
+          <label htmlFor="receipt-paper-size" className="text-sm font-medium">
+            ขนาดกระดาษ
+          </label>
 
-          <select
+          <Select
+            id="receipt-paper-size"
             value={value.paperSize}
-            onChange={(e) => handleChange("paperSize", e.target.value)}
-            className="h-11 w-full rounded-lg border border-border px-3 text-sm outline-none focus:border-primary"
-          >
-            <option value="58mm">58 mm</option>
-            <option value="80mm">80 mm</option>
-          </select>
-        </label>
+            options={[
+              { value: "58mm", label: "58 mm" },
+              { value: "80mm", label: "80 mm" },
+            ]}
+            onChange={(newValue) => handleChange("paperSize", newValue)}
+          />
+        </div>
 
+        {/* Receipt Options */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {options.map((option) => (
             <label
@@ -67,6 +69,7 @@ const ReceiptSettings = ({ value, onChange }) => {
           ))}
         </div>
 
+        {/* Receipt Footer */}
         <label className="block space-y-2">
           <span className="text-sm font-medium">ข้อความท้ายใบเสร็จ</span>
 
@@ -74,7 +77,7 @@ const ReceiptSettings = ({ value, onChange }) => {
             rows={3}
             value={value.footer}
             onChange={(e) => handleChange("footer", e.target.value)}
-            className="w-full resize-none rounded-lg border border-border p-3 text-sm outline-none focus:border-primary"
+            className="w-full resize-none rounded-lg border border-border p-3 text-base outline-none focus:border-primary sm:text-sm"
           />
         </label>
       </div>

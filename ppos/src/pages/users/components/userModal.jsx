@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import Modal from "../../../components/ui/modal";
+import Select from "../../../components/ui/select";
 
 const UserModal = ({
   user,
@@ -32,7 +33,9 @@ const UserModal = ({
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (isPending || !form.displayName.trim()) return;
+    if (isPending || !form.displayName.trim() || (!isSelf && !form.roleId)) {
+      return;
+    }
 
     const displayName = form.displayName.trim();
 
@@ -112,25 +115,25 @@ const UserModal = ({
           </label>
 
           {/* Role */}
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">Role *</span>
+          <div className="space-y-1">
+            <label htmlFor="user-role" className="text-sm font-medium">
+              Role *
+            </label>
 
-            <select
-              required
-              disabled={isSelf}
+            <Select
+              id="user-role"
+              required={!isSelf}
+              searchable
+              disabled={isSelf || isPending}
               value={form.roleId}
-              onChange={(e) => handleChange("roleId", e.target.value)}
-              className={inputClass}
-            >
-              <option value="">เลือก Role</option>
-
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              placeholder="เลือก Role"
+              options={roles.map((role) => ({
+                value: role.id,
+                label: role.name,
+              }))}
+              onChange={(value) => handleChange("roleId", value)}
+            />
+          </div>
 
           {/* Password */}
           {!isSelf && (

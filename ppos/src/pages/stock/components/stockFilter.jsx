@@ -1,10 +1,8 @@
 import { Search } from "lucide-react";
 
-const StockFilter = ({
-  filters,
-  categories,
-  onChange,
-}) => {
+import Select from "../../../components/ui/select";
+
+const StockFilter = ({ filters, categories, onChange }) => {
   const handleChange = (key, value) => {
     onChange({
       ...filters,
@@ -12,8 +10,22 @@ const StockFilter = ({
     });
   };
 
-  const inputClass =
-    "h-11 w-full min-w-0 rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary";
+  const categoryOptions = [
+    { value: "all", label: "ทุกหมวดหมู่" },
+
+    ...categories.map((category) => ({
+      value: String(category.id),
+      label: category.name,
+    })),
+  ];
+
+  const statusOptions = [
+    { value: "all", label: "ทุกสถานะ" },
+    { value: "IN_STOCK", label: "พร้อมขาย" },
+    { value: "LOW_STOCK", label: "ใกล้หมด" },
+    { value: "OUT_OF_STOCK", label: "หมดสต็อก" },
+    { value: "INACTIVE", label: "ปิดการขาย" },
+  ];
 
   return (
     <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3">
@@ -31,46 +43,32 @@ const StockFilter = ({
           }
           placeholder="ค้นหาสินค้า / SKU / Barcode"
           aria-label="ค้นหาสินค้า"
-          className={`${inputClass} pl-10`}
+          className="h-11 w-full min-w-0 rounded-lg border border-border bg-white pl-10 pr-3 text-base outline-none focus:border-primary sm:text-sm"
         />
       </div>
 
       {/* Category */}
-      <select
+      <Select
+        searchable
+        ariaLabel="หมวดหมู่"
         value={filters.categoryId}
-        aria-label="หมวดหมู่"
-        onChange={(e) =>
-          handleChange("categoryId", e.target.value)
+        options={categoryOptions}
+        onChange={(value) =>
+          handleChange("categoryId", value)
         }
-        className={`${inputClass} md:w-auto`}
-      >
-        <option value="all">ทุกหมวดหมู่</option>
-
-        {categories.map((category) => (
-          <option
-            key={category.id}
-            value={category.id}
-          >
-            {category.name}
-          </option>
-        ))}
-      </select>
+        className="w-full md:w-52"
+      />
 
       {/* Stock Status */}
-      <select
+      <Select
+        ariaLabel="สถานะสินค้า"
         value={filters.status}
-        aria-label="สถานะสินค้า"
-        onChange={(e) =>
-          handleChange("status", e.target.value)
+        options={statusOptions}
+        onChange={(value) =>
+          handleChange("status", value)
         }
-        className={`${inputClass} md:w-auto`}
-      >
-        <option value="all">ทุกสถานะ</option>
-        <option value="IN_STOCK">พร้อมขาย</option>
-        <option value="LOW_STOCK">ใกล้หมด</option>
-        <option value="OUT_OF_STOCK">หมดสต็อก</option>
-        <option value="INACTIVE">ปิดการขาย</option>
-      </select>
+        className="w-full md:w-40"
+      />
     </div>
   );
 };
