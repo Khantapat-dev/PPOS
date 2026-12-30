@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, useEffect } from "react";
+import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 
 import { X, ShoppingCart } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,10 +9,19 @@ import useBarcodeScanner from "../../hooks/useBarcodeScanner";
 import useMediaQuery from "../../hooks/useMediaQuery";
 import usePermission from "../../hooks/usePermission";
 
-import { showToast } from "../../utils/alertUtils";
+import {
+  showToast,
+  showWarning,
+  showError,
+  showConfirm,
+} from "../../utils/alertUtils";
 import useCartStore from "../../stores/cartStore";
 
-import { createOrder } from "../../controllers/orderController";
+import {
+  createOrder,
+  getOrderByRequestId,
+  abandonCheckout,
+} from "../../controllers/orderController";
 
 import ProductSearch from "./components/productSearch";
 import CategoryFilter from "./components/categoryFilter";
@@ -26,11 +35,25 @@ import FloatingButton from "../../components/ui/floatingButton";
 
 import { PERMISSIONS } from "../../config/permission";
 import { INTEGRATION } from "../../config/integration";
+import useAuth from "../../hooks/useAuth";
+import useAuthStore from "../../stores/authStore";
 
 const EMPTY_ARRAY = [];
 
 const HomePage = () => {
   const { hasPermission } = usePermission();
+  const { merchant, user } = useAuth();
+
+  const pendingCheckout = useCartStore((state) =>
+    state.getPendingCheckout(merchant?.id, user?.id),
+  );
+  const checkingCartRef = useRef(false);
+  const submittingSaveRef = useRef(false);
+  const [isAbandoning, setIsAbandoning] = useState(false);
+
+  const [recoveredPaidOrder, setRecoveredPaidOrder] = useState(null);
+
+  const abandoningRef = useRef(false);
 
   const canCreateOrder = hasPermission(PERMISSIONS.POS_CREATE_ORDER);
 
@@ -96,9 +119,38 @@ const HomePage = () => {
 
   // Save Order Mutation
   const saveOrderMutation = useMutation({
-    mutationFn: createOrder,
+    mutationFn: async ({ checkout, recovery, sessionId }) => {
+      const checkSession = () => {
+        if (
+          !sessionId ||
+          useAuthStore.getState().userSession?.id !== sessionId
+        ) {
+          throw new Error("Session มีการเปลี่ยนแปลง");
+        }
+      };
 
-    onSuccess: async (order) => {
+      checkSession();
+
+      if (recovery) {
+        const existing = await getOrderByRequestId(checkout.requestId);
+
+        checkSession();
+
+        if (existing) {
+          return existing;
+        }
+      }
+
+      return createOrder(checkout.body);
+    },
+
+    onSuccess: async (order, variables) => {
+      if (useAuthStore.getState().userSession?.id !== variables.sessionId) {
+        return;
+      }
+
+      useCartStore.getState().resolveCheckout(variables.checkout);
+
       clearCart();
 
       setIsSaveOrderOpen(false);
@@ -109,10 +161,35 @@ const HomePage = () => {
 
       showToast(`บันทึกรายการ ${order.orderNo} สำเร็จ`);
     },
+
+    onError: (error, variables) => {
+      if (useAuthStore.getState().userSession?.id !== variables.sessionId) {
+        return;
+      }
+
+      const isRejected =
+        !variables.recovery &&
+        [400, 403, 404, 409, 422].includes(error.status) &&
+        error.message !== "Request ID already used";
+
+      if (isRejected) {
+        useCartStore.getState().resolveCheckout(variables.checkout);
+
+        return;
+      }
+
+      // ยังไม่ทราบผล ให้ปิด Modal แล้วแสดง Recovery Banner
+      setIsSaveOrderOpen(false);
+    },
+
+    onSettled: () => {
+      submittingSaveRef.current = false;
+    },
   });
 
   // Scanner Status
   const isScannerEnabled =
+    !pendingCheckout &&
     !isPaymentOpen &&
     !isSaveOrderOpen &&
     !saveOrderMutation.isPending &&
@@ -221,7 +298,7 @@ const HomePage = () => {
 
   // Product Click
   const handleProductClick = (product) => {
-    if (!canCreateOrder) return;
+    if (!canCreateOrder || pendingCheckout) return;
     const success = addToCart(product);
 
     if (!success) {
@@ -238,15 +315,60 @@ const HomePage = () => {
     refetchCategories();
   };
 
+  const validateCartBeforeCheckout = async () => {
+    if (checkingCartRef.current) return false;
+
+    const sessionId = useAuthStore.getState().userSession?.id;
+
+    if (!sessionId) return false;
+
+    checkingCartRef.current = true;
+
+    try {
+      const result = await refetchProducts();
+
+      if (useAuthStore.getState().userSession?.id !== sessionId) {
+        return false;
+      }
+
+      if (result.isError || !Array.isArray(result.data)) {
+        throw new Error("ไม่สามารถตรวจสอบข้อมูลสินค้าล่าสุดได้");
+      }
+
+      const { syncCartProducts } = useCartStore.getState();
+
+      const { changed, messages } = syncCartProducts(result.data);
+
+      if (changed) {
+        await showWarning(`${messages.join(" • ")} กรุณาตรวจสอบตะกร้าอีกครั้ง`);
+
+        return false;
+      }
+
+      return useCartStore.getState().items.length > 0;
+    } catch (error) {
+      await showError(error.message);
+
+      return false;
+    } finally {
+      checkingCartRef.current = false;
+    }
+  };
+
   // Open Save Order Modal
-  const handleSaveOrder = () => {
+  const handleSaveOrder = async () => {
     if (!INTEGRATION.ORDER_API) return;
     if (!canCreateOrder) return;
     if (saveOrderMutation.isPending) return;
+    if (pendingCheckout) return;
 
     const { items } = useCartStore.getState();
 
     if (!items.length) return;
+
+    const isValid = await validateCartBeforeCheckout();
+
+    if (!isValid) return;
 
     saveOrderMutation.reset();
 
@@ -255,13 +377,18 @@ const HomePage = () => {
   };
 
   // Open Payment Modal
-  const handlePayment = () => {
+  const handlePayment = async () => {
     if (!canPayment) return;
     if (saveOrderMutation.isPending) return;
+    if (pendingCheckout) return;
 
     const { items } = useCartStore.getState();
 
     if (!items.length) return;
+
+    const isValid = await validateCartBeforeCheckout();
+
+    if (!isValid) return;
 
     setIsCartOpen(false);
     setIsPaymentOpen(true);
@@ -271,11 +398,21 @@ const HomePage = () => {
   const handleConfirmSaveOrder = (orderInformation) => {
     if (!INTEGRATION.ORDER_API) return;
 
-    if (!canCreateOrder || saveOrderMutation.isPending) {
+    if (
+      pendingCheckout ||
+      !canCreateOrder ||
+      saveOrderMutation.isPending ||
+      submittingSaveRef.current
+    ) {
       return;
     }
 
-    const { items, discount, getCheckoutRequestId } = useCartStore.getState();
+    const sessionId = useAuthStore.getState().userSession?.id;
+
+    if (!sessionId) return;
+
+    const { items, discount, getCheckoutRequestId, beginCheckout } =
+      useCartStore.getState();
 
     if (!items.length) return;
 
@@ -283,6 +420,7 @@ const HomePage = () => {
       items: items.map((item) => ({
         productId: item.id,
         quantity: item.quantity,
+        expectedUnitPrice: item.price,
       })),
 
       discount,
@@ -292,12 +430,164 @@ const HomePage = () => {
       requestId: getCheckoutRequestId(),
     };
 
-    saveOrderMutation.mutate(body);
+    try {
+      const checkout = beginCheckout({
+        merchantId: merchant?.id,
+        userId: user?.id,
+        mode: "ORDER",
+        body,
+      });
+
+      submittingSaveRef.current = true;
+
+      saveOrderMutation.mutate({
+        checkout,
+        recovery: false,
+        sessionId,
+      });
+    } catch (error) {
+      submittingSaveRef.current = false;
+
+      showError(error.message);
+    }
+  };
+
+  const handleRecoverSaveOrder = () => {
+    if (
+      !canCreateOrder ||
+      abandoningRef.current ||
+      saveOrderMutation.isPending ||
+      submittingSaveRef.current
+    ) {
+      return;
+    }
+
+    const sessionId = useAuthStore.getState().userSession?.id;
+
+    const checkout = useCartStore
+      .getState()
+      .getPendingCheckout(merchant?.id, user?.id);
+
+    if (!sessionId || !checkout || checkout.mode !== "ORDER") {
+      return;
+    }
+
+    submittingSaveRef.current = true;
+
+    saveOrderMutation.mutate({
+      checkout,
+      recovery: true,
+      sessionId,
+    });
+  };
+
+  const handleAbandonCheckout = async () => {
+    if (
+      !canCreateOrder ||
+      abandoningRef.current ||
+      saveOrderMutation.isPending ||
+      submittingSaveRef.current ||
+      isPaymentOpen ||
+      isSaveOrderOpen
+    ) {
+      return;
+    }
+
+    const sessionId = useAuthStore.getState().userSession?.id;
+
+    const checkout = useCartStore
+      .getState()
+      .getPendingCheckout(merchant?.id, user?.id);
+
+    if (!sessionId || !checkout) return;
+
+    const isSameSession = () =>
+      useAuthStore.getState().userSession?.id === sessionId;
+
+    abandoningRef.current = true;
+    setIsAbandoning(true);
+
+    try {
+      const confirmed = await showConfirm(
+        "ระบบจะตรวจสอบว่ารายการเดิมสำเร็จหรือไม่ หากยังไม่สำเร็จ ระบบจะยุติรายการนั้นถาวร การยุติรายการไม่ใช่การคืนเงิน",
+        "ยุติรายการที่ค้าง",
+      );
+
+      if (!confirmed || !isSameSession()) return;
+
+      const currentCheckout = useCartStore
+        .getState()
+        .getPendingCheckout(merchant?.id, user?.id);
+
+      if (currentCheckout?.requestId !== checkout.requestId) {
+        return;
+      }
+
+      const result = await abandonCheckout(checkout.requestId);
+
+      if (!isSameSession()) return;
+
+      if (
+        result.status !== "ABANDONED" &&
+        !(result.status === "FOUND" && result.order?.id)
+      ) {
+        throw new Error("ไม่สามารถยืนยันผลของรายการได้");
+      }
+
+      const resolved = useCartStore.getState().resolveCheckout(checkout);
+
+      if (!resolved) return;
+
+      saveOrderMutation.reset();
+
+      if (result.status === "FOUND") {
+        const order = result.order;
+
+        clearCart();
+
+        queryClient.invalidateQueries({
+          queryKey: ["orders"],
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: ["products"],
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: ["reports"],
+        });
+
+        if (order.status === "PAID" && canPayment) {
+          setRecoveredPaidOrder(order);
+          setIsPaymentOpen(true);
+        } else if (order.status === "CANCELLED") {
+          showWarning(`รายการ ${order.orderNo} ถูกยกเลิกแล้ว`);
+        } else {
+          showToast(`พบรายการเดิม ${order.orderNo}`);
+        }
+
+        return;
+      }
+
+      // Backend ยืนยันว่า Request ถูกยุติแล้ว
+      // เก็บสินค้าในตะกร้าไว้ให้ตรวจสอบก่อน Checkout ใหม่
+
+      showToast("ยุติรายการสำเร็จ กรุณาตรวจสอบตะกร้าอีกครั้ง");
+    } catch (error) {
+      if (isSameSession()) {
+        showError(error.message);
+      }
+    } finally {
+      abandoningRef.current = false;
+      setIsAbandoning(false);
+    }
   };
 
   // Close Save Order Modal
   const handleCloseSaveOrder = () => {
-    if (saveOrderMutation.isPending) return;
+    if (saveOrderMutation.isPending || submittingSaveRef.current) {
+      return;
+    }
 
     setIsSaveOrderOpen(false);
 
@@ -309,10 +599,75 @@ const HomePage = () => {
       {/* Product Section */}
       <section className="min-w-0 flex-1 overflow-y-auto p-3 pb-24 md:p-4 md:pb-24 lg:pb-4">
         <div className="flex flex-col gap-4">
+          {pendingCheckout && (
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div>
+                <p className="font-medium text-amber-700">
+                  {pendingCheckout.mode === "PAYMENT"
+                    ? "มีรายการชำระเงินที่ยังไม่ได้ตรวจสอบผล"
+                    : "มีรายการขายที่ยังไม่ได้ตรวจสอบผล"}
+                </p>
+
+                <p className="mt-1 text-sm text-amber-600">
+                  กรุณาตรวจสอบรายการเดิมก่อนสร้างรายการใหม่
+                </p>
+              </div>
+
+              {pendingCheckout.mode === "ORDER" &&
+                saveOrderMutation.isError && (
+                  <p className="text-sm text-danger">
+                    {saveOrderMutation.error.message}
+                  </p>
+                )}
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  disabled={
+                    isAbandoning ||
+                    saveOrderMutation.isPending ||
+                    (pendingCheckout.mode === "PAYMENT"
+                      ? !canPayment
+                      : !canCreateOrder)
+                  }
+                  onClick={() => {
+                    if (abandoningRef.current) return;
+
+                    if (pendingCheckout.mode === "PAYMENT") {
+                      setIsPaymentOpen(true);
+                    } else {
+                      handleRecoverSaveOrder();
+                    }
+                  }}
+                  className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {saveOrderMutation.isPending
+                    ? "กำลังตรวจสอบ..."
+                    : "ตรวจสอบรายการเดิม"}
+                </button>
+
+                {canCreateOrder && (
+                  <button
+                    type="button"
+                    disabled={
+                      isAbandoning ||
+                      saveOrderMutation.isPending ||
+                      isPaymentOpen ||
+                      isSaveOrderOpen
+                    }
+                    onClick={handleAbandonCheckout}
+                    className="rounded-lg border border-danger bg-white px-4 py-2.5 text-sm font-medium text-danger disabled:opacity-50"
+                  >
+                    {isAbandoning ? "กำลังตรวจสอบ..." : "ยุติรายการที่ค้าง"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           <ProductSearch
             value={search}
             onChange={setSearch}
-            onScan={canCreateOrder ? handleBarcodeScan : undefined}
+            onScan={isScannerEnabled ? handleBarcodeScan : undefined}
           />
 
           {/* Scan Feedback */}
@@ -363,21 +718,21 @@ const HomePage = () => {
             <ProductGrid
               products={filteredProducts}
               onProductClick={handleProductClick}
-              canAddToCart={canCreateOrder}
+              canAddToCart={canCreateOrder && !pendingCheckout}
             />
           )}
         </div>
       </section>
 
       {/* Desktop Cart */}
-      {canCreateOrder && isDesktop && (
+      {canCreateOrder && !pendingCheckout && isDesktop && (
         <div className="h-full w-[32%] min-w-80 max-w-[440px] shrink-0 border-l border-border">
           <CartPanel onSaveOrder={handleSaveOrder} onPayment={handlePayment} />
         </div>
       )}
 
       {/* Mobile & Tablet Cart */}
-      {canCreateOrder && !isDesktop && (
+      {canCreateOrder && !pendingCheckout && !isDesktop && (
         <>
           <FloatingButton
             icon={ShoppingCart}
@@ -405,7 +760,11 @@ const HomePage = () => {
       {canPayment && (
         <PaymentModal
           open={isPaymentOpen}
-          onClose={() => setIsPaymentOpen(false)}
+          recoveredOrder={recoveredPaidOrder}
+          onClose={() => {
+            setIsPaymentOpen(false);
+            setRecoveredPaidOrder(null);
+          }}
         />
       )}
 

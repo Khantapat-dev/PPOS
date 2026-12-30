@@ -62,6 +62,7 @@ model User {
   sessions  Session[]
   orders    Order[]
   movements StockMovement[]
+  checkoutRequests CheckoutRequest[]
 
   @@unique([merchantId, email])
   @@unique([merchantId, id])
@@ -282,4 +283,18 @@ model MerchantSetting {
   merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
 
   @@map("merchant_settings")
+}
+
+model CheckoutRequest {
+  merchantId String   @map("merchant_id") @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  abandoned  Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [merchantId, userId], references: [merchantId, id], onDelete: Restrict)
+
+  @@id([merchantId, requestId])
+  @@index([merchantId, userId])
+  @@map("checkout_requests")
 }

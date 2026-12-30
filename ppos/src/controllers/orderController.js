@@ -94,6 +94,21 @@ const getSalesReport = async (filters = {}) => {
   return response.data.data;
 };
 
+// Recover Checkout
+const getOrderByRequestId = async (requestId) => {
+  const response = await httpClient.get(`/orders/by-request/${requestId}`);
+
+  return response.data.data;
+};
+
+const abandonCheckout = async (requestId) => {
+  const response = await httpClient.post(
+    `/orders/by-request/${requestId}/abandon`,
+  );
+
+  return response.data.data;
+};
+
 export {
   createOrder,
   createPayment,
@@ -101,4 +116,6 @@ export {
   getOrderById,
   cancelOrder,
   getSalesReport,
+  getOrderByRequestId,
+  abandonCheckout
 };

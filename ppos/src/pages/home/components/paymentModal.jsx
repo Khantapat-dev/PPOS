@@ -4,7 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import Modal from "../../../components/ui/modal";
 import useCartStore from "../../../stores/cartStore";
-import { createPayment } from "../../../controllers/orderController";
+import {
+  createPayment,
+  getOrderByRequestId,
+} from "../../../controllers/orderController";
 import { formatCurrency } from "../../../utils/formatCurrency";
 
 import CashPayment from "./cashPayment";
@@ -13,20 +16,40 @@ import PaymentSuccess from "./paymentSuccess";
 import usePermission from "../../../hooks/usePermission";
 import { PERMISSIONS } from "../../../config/permission";
 import usePaymentDisplaySync from "../../../hooks/usePaymentDisplaySync";
+import useAuth from "../../../hooks/useAuth";
+import useAuthStore from "../../../stores/authStore";
+import { showError } from "../../../utils/alertUtils";
 
-const PaymentModal = ({ open, onClose, order = null }) => {
+const PaymentModal = ({
+  open,
+  onClose,
+  order = null,
+  recoveredOrder = null,
+}) => {
   const queryClient = useQueryClient();
   const submittingRef = useRef(false);
 
   const [method, setMethod] = useState("CASH");
   const [receivedAmount, setReceivedAmount] = useState("");
-  const [paidOrder, setPaidOrder] = useState(null);
+  const [localPaidOrder, setPaidOrder] = useState(null);
+
+  const paidOrder = recoveredOrder ?? localPaidOrder;
 
   const cartItems = useCartStore((state) => state.items);
   const cartDiscount = useCartStore((state) => state.discount);
   const cartTotal = useCartStore((state) => state.getTotal());
   const clearCart = useCartStore((state) => state.clearCart);
   const isExistingOrder = Boolean(order);
+  const { merchant, user } = useAuth();
+
+  const pendingCheckout = useCartStore((state) =>
+    state.getPendingCheckout(merchant?.id, user?.id),
+  );
+
+  const pendingPayment =
+    !isExistingOrder && pendingCheckout?.mode === "PAYMENT"
+      ? pendingCheckout
+      : null;
   const { hasAllPermissions } = usePermission();
 
   const canReceivePayment = hasAllPermissions(
@@ -54,12 +77,51 @@ const PaymentModal = ({ open, onClose, order = null }) => {
   });
 
   const paymentMutation = useMutation({
-    mutationFn: createPayment,
+    mutationFn: async ({ body, recovery, sessionId }) => {
+      const checkSession = () => {
+        if (
+          !sessionId ||
+          useAuthStore.getState().userSession?.id !== sessionId
+        ) {
+          throw new Error("Session มีการเปลี่ยนแปลง");
+        }
+      };
 
-    onSuccess: (paidOrder) => {
-      setPaidOrder(paidOrder);
+      checkSession();
 
-      if (!isExistingOrder) {
+      // ตรวจสอบรายการเดิมก่อน Retry
+      if (recovery) {
+        const existing = await getOrderByRequestId(body.requestId);
+
+        checkSession();
+
+        if (existing) {
+          if (existing.status !== "PAID") {
+            throw new Error(
+              "พบรายการเดิม แต่สถานะไม่ใช่ PAID กรุณาตรวจสอบประวัติการขาย",
+            );
+          }
+
+          return existing;
+        }
+      }
+
+      // ส่ง Payload เดิมและ Request ID เดิม
+      return createPayment(body);
+    },
+
+    onSuccess: (order, variables) => {
+      if (useAuthStore.getState().userSession?.id !== variables.sessionId) {
+        return;
+      }
+
+      setPaidOrder(order);
+
+      if (variables.checkout) {
+        useCartStore.getState().resolveCheckout(variables.checkout);
+      }
+
+      if (!variables.body.orderId) {
         clearCart();
       }
 
@@ -76,6 +138,25 @@ const PaymentModal = ({ open, onClose, order = null }) => {
       });
     },
 
+    onError: (error, variables) => {
+      // Recovery ที่ยังไม่สำเร็จต้องเก็บ Snapshot ไว้
+      if (!variables.checkout || variables.recovery) {
+        return;
+      }
+
+      // Explicit rejection จากการส่งครั้งแรก
+      const isRejected =
+        [400, 403, 404, 409, 422].includes(error.status) &&
+        error.message !== "Request ID already used";
+
+      if (
+        isRejected &&
+        useAuthStore.getState().userSession?.id === variables.sessionId
+      ) {
+        useCartStore.getState().resolveCheckout(variables.checkout);
+      }
+    },
+
     onSettled: () => {
       submittingRef.current = false;
     },
@@ -84,6 +165,7 @@ const PaymentModal = ({ open, onClose, order = null }) => {
   const received = Number(receivedAmount);
 
   const canPay =
+    (isExistingOrder || !pendingCheckout) &&
     canReceivePayment &&
     !paidOrder &&
     (!isExistingOrder || order.status === "PENDING") &&
@@ -95,11 +177,9 @@ const PaymentModal = ({ open, onClose, order = null }) => {
         received >= total));
 
   const handleConfirmPayment = () => {
-    if (!canPay || submittingRef.current) {
-      return;
-    }
+    if (!canPay || submittingRef.current) return;
 
-    submittingRef.current = true;
+    const sessionId = useAuthStore.getState().userSession?.id;
 
     const paymentBody = {
       method,
@@ -120,6 +200,7 @@ const PaymentModal = ({ open, onClose, order = null }) => {
           items: items.map((item) => ({
             productId: item.id,
             quantity: item.quantity,
+            expectedUnitPrice: item.price,
           })),
 
           discount,
@@ -127,7 +208,57 @@ const PaymentModal = ({ open, onClose, order = null }) => {
           requestId: useCartStore.getState().getCheckoutRequestId(),
         };
 
-    paymentMutation.mutate(body);
+    try {
+      if (!sessionId) {
+        throw new Error("ไม่พบ Session");
+      }
+
+      const checkout = isExistingOrder
+        ? null
+        : useCartStore.getState().beginCheckout({
+            merchantId: merchant?.id,
+            userId: user?.id,
+            mode: "PAYMENT",
+            body,
+          });
+
+      submittingRef.current = true;
+
+      paymentMutation.mutate({
+        body: checkout?.body ?? body,
+        checkout,
+        recovery: false,
+        sessionId,
+      });
+    } catch (error) {
+      submittingRef.current = false;
+
+      showError(error.message);
+    }
+  };
+
+  const handleRecoverPayment = () => {
+    if (
+      !canReceivePayment ||
+      !pendingPayment ||
+      submittingRef.current ||
+      paymentMutation.isPending
+    ) {
+      return;
+    }
+
+    const sessionId = useAuthStore.getState().userSession?.id;
+
+    if (!sessionId) return;
+
+    submittingRef.current = true;
+
+    paymentMutation.mutate({
+      body: pendingPayment.body,
+      checkout: pendingPayment,
+      recovery: true,
+      sessionId,
+    });
   };
 
   const handleClose = () => {
@@ -164,6 +295,36 @@ const PaymentModal = ({ open, onClose, order = null }) => {
     >
       {paidOrder ? (
         <PaymentSuccess order={paidOrder} onClose={handleClose} />
+      ) : pendingPayment ? (
+        <div className="space-y-4">
+          <div className="rounded-xl bg-amber-50 p-4">
+            <h3 className="font-semibold text-amber-700">
+              กำลังตรวจสอบผลการชำระเงิน
+            </h3>
+
+            <p className="mt-2 text-sm text-amber-600">
+              กรุณาอย่าชำระเงินซ้ำหรือสร้างรายการใหม่
+              จนกว่าจะตรวจสอบผลรายการเดิมสำเร็จ
+            </p>
+          </div>
+
+          {paymentMutation.isError && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-danger">
+              {paymentMutation.error.message}
+            </p>
+          )}
+
+          <button
+            type="button"
+            disabled={paymentMutation.isPending}
+            onClick={handleRecoverPayment}
+            className="h-12 w-full rounded-lg bg-primary font-medium text-white disabled:opacity-50"
+          >
+            {paymentMutation.isPending
+              ? "กำลังดำเนินการ..."
+              : "ตรวจสอบและส่งรายการเดิมอีกครั้ง"}
+          </button>
+        </div>
       ) : (
         <div className="space-y-4 sm:space-y-5">
           {/* Total */}
