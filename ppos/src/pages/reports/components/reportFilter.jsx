@@ -1,5 +1,7 @@
 import { CalendarDays, FileSpreadsheet, FileText } from "lucide-react";
 
+import DatePicker from "../../../components/ui/datePicker";
+
 import { getDateKey } from "../../../utils/formatDate";
 import { getDefaultReportFilters } from "../../../utils/reportUtils";
 
@@ -24,23 +26,21 @@ const ReportFilter = ({
     onChange(getDefaultReportFilters());
   };
 
-  const inputClass =
-    "h-10 w-full min-w-0 rounded-lg border border-border bg-white px-2 text-xs outline-none focus:border-primary md:px-3 md:text-sm";
-
   const buttonClass =
-    "flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-3 text-sm font-medium transition-colors hover:border-primary disabled:opacity-50 md:px-4";
+    "flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-white px-3 text-sm font-medium transition-colors hover:border-primary disabled:opacity-50 md:px-4";
 
   return (
-    <div className="flex flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-end xl:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-end xl:justify-between">
       {/* Date & Quick Filters */}
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
         <CalendarDays
           size={20}
-          className="mb-2.5 hidden shrink-0 text-text-secondary md:block"
+          className="mb-3 hidden shrink-0 text-text-secondary md:block"
         />
 
         {/* Date Range */}
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:w-[360px]">
+          {/* Start Date */}
           <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="report-start-date"
@@ -49,23 +49,23 @@ const ReportFilter = ({
               วันที่เริ่มต้น
             </label>
 
-            <input
+            <DatePicker
               id="report-start-date"
-              type="date"
               value={filters.startDate}
-              max={filters.endDate}
-              onChange={(e) => {
-                if (!e.target.value) return;
+              maxDate={filters.endDate}
+              clearable={false}
+              onChange={(value) => {
+                if (!value) return;
 
                 onChange({
                   ...filters,
-                  startDate: e.target.value,
+                  startDate: value,
                 });
               }}
-              className={inputClass}
             />
           </div>
 
+          {/* End Date */}
           <div className="flex min-w-0 flex-col gap-1">
             <label
               htmlFor="report-end-date"
@@ -74,21 +74,20 @@ const ReportFilter = ({
               วันที่สิ้นสุด
             </label>
 
-            <input
+            <DatePicker
               id="report-end-date"
-              type="date"
               value={filters.endDate}
-              min={filters.startDate}
-              max={today}
-              onChange={(e) => {
-                if (!e.target.value) return;
+              minDate={filters.startDate}
+              maxDate={today}
+              clearable={false}
+              onChange={(value) => {
+                if (!value) return;
 
                 onChange({
                   ...filters,
-                  endDate: e.target.value,
+                  endDate: value,
                 });
               }}
-              className={inputClass}
             />
           </div>
         </div>

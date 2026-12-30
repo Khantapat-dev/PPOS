@@ -7,6 +7,7 @@ import Modal from "../../../components/ui/modal";
 import useCartStore from "../../../stores/cartStore";
 
 import { formatCurrency } from "../../../utils/formatCurrency";
+import DatePicker from "../../../components/ui/datePicker";
 
 const SaveOrderModal = ({ onClose, onSubmit, isPending = false, error }) => {
   const total = useCartStore((state) => state.getTotal());
@@ -98,16 +99,21 @@ const SaveOrderModal = ({ onClose, onSubmit, isPending = false, error }) => {
             />
           </label>
 
-          <label className="block space-y-2">
-            <span className="text-sm font-medium">กำหนดชำระเงิน</span>
+          {/* Due Date */}
+          <div className="space-y-2">
+            <label htmlFor="order-due-date" className="text-sm font-medium">
+              กำหนดชำระเงิน
+            </label>
 
-            <input
-              type="date"
+            <DatePicker
+              id="order-due-date"
               value={form.dueDate}
-              onChange={(e) => handleChange("dueDate", e.target.value)}
-              className={inputClass}
+              disabled={isPending}
+              clearable
+              placeholder="เลือกวันที่ครบกำหนด"
+              onChange={(value) => handleChange("dueDate", value)}
             />
-          </label>
+          </div>
 
           <div className="border-t border-border pt-4">
             <label className="block space-y-3">

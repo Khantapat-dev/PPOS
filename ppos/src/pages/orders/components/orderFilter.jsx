@@ -1,11 +1,9 @@
-import { useState } from "react";
 import { Search, RotateCcw } from "lucide-react";
 
 import Select from "../../../components/ui/select";
+import DatePicker from "../../../components/ui/datePicker";
 
 const OrderFilter = ({ filters, onChange }) => {
-  const [resetVersion, setResetVersion] = useState(0);
-
   const handleChange = (key, value) => {
     onChange({
       ...filters,
@@ -20,12 +18,7 @@ const OrderFilter = ({ filters, onChange }) => {
       endDate: "",
       status: "all",
     });
-
-    setResetVersion((previous) => previous + 1);
   };
-
-  const inputClass =
-    "block h-11 min-h-11 w-full min-w-0 max-w-full appearance-none [-webkit-appearance:none] box-border rounded-lg border border-border bg-white px-2 text-left text-base outline-none focus:border-primary sm:px-3 sm:text-sm [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:min-h-[1.25em]";
 
   return (
     <div className="relative w-full min-w-0 space-y-3 md:max-w-md">
@@ -54,14 +47,12 @@ const OrderFilter = ({ filters, onChange }) => {
             วันที่เริ่มต้น
           </label>
 
-          <input
-            key={`start-date-${resetVersion}`}
+          <DatePicker
             id="start-date"
-            type="date"
-            value={filters.startDate ?? ""}
-            max={filters.endDate || undefined}
-            onChange={(e) => handleChange("startDate", e.target.value)}
-            className={inputClass}
+            value={filters.startDate}
+            maxDate={filters.endDate}
+            onChange={(value) => handleChange("startDate", value)}
+            placeholder="เลือกวันที่"
           />
         </div>
 
@@ -71,14 +62,12 @@ const OrderFilter = ({ filters, onChange }) => {
             วันที่สิ้นสุด
           </label>
 
-          <input
-            key={`end-date-${resetVersion}`}
+          <DatePicker
             id="end-date"
-            type="date"
-            value={filters.endDate ?? ""}
-            min={filters.startDate || undefined}
-            onChange={(e) => handleChange("endDate", e.target.value)}
-            className={inputClass}
+            value={filters.endDate}
+            minDate={filters.startDate}
+            onChange={(value) => handleChange("endDate", value)}
+            placeholder="เลือกวันที่"
           />
         </div>
 

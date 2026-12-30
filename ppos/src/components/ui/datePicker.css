@@ -1,0 +1,98 @@
+.ppos-date-picker .react-datepicker-wrapper,
+.ppos-date-picker .react-datepicker__input-container {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ppos-date-picker-popper {
+  z-index: 60;
+}
+
+.ppos-date-picker-calendar.react-datepicker {
+  font-family: inherit;
+  font-size: 14px;
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+}
+
+.ppos-date-picker-calendar .react-datepicker__header {
+  padding-top: 12px;
+  background: white;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+}
+
+.ppos-date-picker-calendar .react-datepicker__current-month {
+  color: var(--color-text-primary, #111827);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.ppos-date-picker-calendar .react-datepicker__navigation {
+  top: 9px;
+}
+
+.ppos-date-picker-calendar .react-datepicker__day-name {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 12px;
+}
+
+.ppos-date-picker-calendar .react-datepicker__day,
+.ppos-date-picker-calendar .react-datepicker__day-name {
+  width: 2.15rem;
+  line-height: 2.15rem;
+  margin: 2px;
+  border-radius: 8px;
+}
+
+.ppos-date-picker-calendar .react-datepicker__day:not(
+    .react-datepicker__day--disabled
+  ):hover {
+  background: var(--color-primary-light, #eff6ff);
+  color: var(--color-primary, #2563eb);
+}
+
+.ppos-date-picker-calendar .react-datepicker__day--selected,
+.ppos-date-picker-calendar .react-datepicker__day--selected:hover {
+  background: var(--color-primary, #2563eb);
+  color: white;
+  font-weight: 600;
+}
+
+.ppos-date-picker-calendar .react-datepicker__day--keyboard-selected {
+  background: var(--color-primary-light, #eff6ff);
+}
+
+.ppos-date-picker-calendar .react-datepicker__day--outside-month,
+.ppos-date-picker-calendar .react-datepicker__day--disabled {
+  color: #cbd5e1;
+}
+
+.ppos-date-picker-calendar .react-datepicker__children-container {
+  clear: both;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.ppos-date-picker .react-datepicker__close-icon {
+  right: 3px;
+}
+
+.ppos-date-picker .react-datepicker__close-icon::after {
+  background: transparent;
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 18px;
+}
+
+@media (max-width: 350px) {
+  .ppos-date-picker-calendar .react-datepicker__day,
+  .ppos-date-picker-calendar .react-datepicker__day-name {
+    width: 1.9rem;
+    line-height: 1.9rem;
+  }
+}
