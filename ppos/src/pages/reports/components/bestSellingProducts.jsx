@@ -27,14 +27,16 @@ const BestSellingProducts = ({ products = [] }) => {
                 {index + 1}
               </span>
 
-              <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-background">
-                {product.image && (
+              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background">
+                {product.image ? (
                   <img
                     src={product.image}
                     alt={product.name}
                     loading="lazy"
-                    className="size-full object-contain"
+                    className="size-full object-contain p-1"
                   />
+                ) : (
+                  <Package size={24} className="text-gray-300" />
                 )}
               </div>
 
